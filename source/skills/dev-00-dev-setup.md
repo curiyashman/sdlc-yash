@@ -99,7 +99,7 @@ This product's docs location: [repository or store, branch, folder, as recorded 
 Requirements handed off by the product team live in [docs path]/product/ (read-only for development).
 Development docs live in [docs path]/dev/; the shared tracker is [docs path]/tracker.yaml (view: tracker.md, generated).
 Before planning or coding, read [docs path]/dev/00-dev-setup.md, [docs path]/dev/architecture.md,
-and the 03-tasks file for your scope under [docs path]/dev/<initiative folder>/.
+and the build record of your story (`04-build/<story-id>-plan.md`) under [docs path]/dev/<initiative folder>/.
 Build with the dev-04-code-plan-build skill: plan first, wait for approval, then implement.
 Before merge, run the dependency audit recorded in section 6 of this file (npm audit or equivalent); high/critical findings need a fix or a logged UPG-/DEC exception.
 Questions about product behavior go to the queries in [docs path]/tracker.yaml; never edit product docs.

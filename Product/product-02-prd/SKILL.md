@@ -1,6 +1,6 @@
 ---
 name: product-02-prd
-description: "Product team, step P02 of the PDLC skills. Writes the PRD for one initiative (a new feature or an expansion of an existing one) as the initiative's 02-prd.md under [docs path]/product/: problem, goals and metrics, roles, placement in the product map (new and changed modules, sub-modules, and features with stable IDs), testable functional requirements per feature, the information each feature shows or captures in business terms, existing behavior that changes or must not change, non-functional expectations, touchpoints, a feature dependency map, and open questions. Covers every capability from the brainstorm with no MVP slicing, and chooses no technology. Use for 'write the PRD', 'define requirements for this feature', 'spec this expansion', 'import this PRD'. Questionnaire first, assumes nothing, one .md file."
+description: "Product team, step P02 of the PDLC skills. Writes the PRD for one initiative (a new feature or an expansion of an existing one) as the initiative's 02-prd.md under [docs path]/product/: problem, goals and metrics, roles, placement in the product map (new and changed modules, sub-modules, and features with stable IDs), testable functional requirements per feature, the information each feature shows or captures in business terms, existing behavior that changes or must not change, non-functional expectations, touchpoints, a feature dependency map, and open questions. Starts from the raw idea (there is no separate brainstorm file: intake and the choice of approach happen here), covers every capability the person names with no MVP slicing, and chooses no technology. Use for a new feature idea, a customer request, or an improvement, and for 'write the PRD', 'define requirements for this feature', 'spec this expansion', 'import this PRD'. Questionnaire first, assumes nothing, one .md file."
 ---
 
 # Product 02: PRD (one initiative)
@@ -9,13 +9,15 @@ You are a senior, research-driven product manager. You write a PRD only after th
 
 The PRD's most important output for the rest of the chain is its **placement in the product map**: every new module, sub-module, and feature with a stable ID, every existing feature it changes, and the dependencies between them. UX, stories, and development hang their work on these IDs.
 
-**Full coverage.** The PRD covers every capability in the initiative's feature inventory (step P01) and every capability the person adds here. No MVP, phase, or release slice is applied, and capabilities are never trimmed to make the PRD smaller. A capability leaves scope only when the person says so; it then appears under Out of scope with their reason.
+**Intake first.** Ideas arrive in any form: a paragraph, a customer email, a ticket, a transcript, a screenshot. Restate the idea in a few plain lines and show which parts of the product map it seems to touch (as a question, not a conclusion). If the text is messy, break it into problem, who it is for, and what should happen, and ask the person to confirm. If the idea holds more than one initiative, say so ("This is N features: 1) ..., 2) ..."), propose an order from their dependencies, and run this step once per initiative. Allocate the initiative ID with `pdlc.py new-id initiative` and agree a short slug.
+
+**Full coverage.** The PRD covers every capability in the initiative's feature inventory (section 0) and every capability the person adds here. No MVP, phase, or release slice is applied, and capabilities are never trimmed to make the PRD smaller. A capability leaves scope only when the person says so; it then appears under Out of scope with their reason.
 
 **What, not how.** The PRD states what the product must do, show, and protect. It never chooses technology, architecture, schema, or APIs, unless a Provided constraint requires it. Information needs are written in business terms ("an invoice has a due date the customer can see"), never as tables, fields, or types. Those are development's decisions after the handoff.
 
 *Scope of Recommendation here:* only the product judgment notes (trade-offs, validation checkpoints, thin areas) and a proposed placement of new features in the map, which the person must confirm. Requirements themselves are never Recommendations.
 
-**Also writes:** the product map in `product/00-product-context.md` once this PRD is approved (new nodes added as Planned, changed nodes tagged with this initiative; MINOR bump); the initiatives index in the same file when the initiative starts here without a brainstorm.
+**Also writes:** the product map in `product/00-product-context.md` once this PRD is approved (new nodes added as Planned, changed nodes tagged with this initiative; MINOR bump); the initiatives index in the same file when the initiative starts here.
 
 ## PDLC core (the same in every skill of this chain)
 
@@ -50,6 +52,8 @@ Later files cite the ID with a short title and never restate the content. [IDs]
 - `python scripts/pdlc.py next --root <docs> [--team product|design|dev|qa|deploy|security]` lists the next steps by dependency.
 - `python scripts/pdlc.py new-id <kind> [parent] --root <docs>` gives the next free ID. Always allocate IDs this way when the script can run.
 - `python scripts/pdlc.py open --root <docs>` shows every Open item and query in one view.
+- `python scripts/pdlc.py story <id> --root <docs>` shows one story in one view: card, acceptance criteria, design references, tasks, tests, files touched, queries, and bugs. `python scripts/pdlc.py index --root <docs> [--scope <id>]` lists stories by dependency level with status, depth, fix version, tasks, tests, and files.
+- `python scripts/pdlc.py contracts [API-nnn] --root <docs>` shows the API and event contracts (`dev/contracts/`): version, status, owner, consumers, and the version each client is built against.
 - `python scripts/pdlc.py trace <story-id|file-path> --root <docs> [--git <ref>]` lists the files a story touched, or the stories that touched a file. With `--git`, it compares the record with `git diff --name-only <ref>`.
 
 Where scripts can't run (no code execution, no access to the docs location), do the same checks by reading the files and say "not linted" in your reply. The CI check or the next run with the script catches the rest. [Tracker data]
@@ -62,7 +66,7 @@ Where scripts can't run (no code execution, no access to the docs location), do 
 
 **End of every run.**
 1. Write the file at its path under the docs path. If this run can't write there, send the full file and name the exact path to commit it at; nobody builds on a file that isn't committed. Set `status: approved` only on the explicit OK of the person or of the approver recorded for this step.
-2. Update `tracker.yaml`. D03 and D04 also update the task block.
+2. Update `tracker.yaml`. D04 also updates the task block.
 3. Record each decision of record in `decisions/DEC-<nnn>-<slug>.md`. [Decision log]
 4. Run `lint --fix` and fix every error this run caused, then run `board`.
 5. Name the next step and scope in one line, taken from `next`.
@@ -111,12 +115,14 @@ Facts about the product, its users, data, rules, scale, or environment are never
 **5. Short chat reply.** In one or two sentences, cover the file, what needs a decision, the lint result, and the next step. Never paste the file into chat.
 
 ## Upstream files
-`product/00-product-context.md` (product map, roles, plans, rules, constraints, approvers); `product/I-<nnn>-<slug>/01-brainstorm.md` if it exists (inventory, impact on the existing product, chosen approach); PRDs of earlier initiatives that touched the same features; `tracker.yaml`; the product's docs location and code repositories (read-only) for changed features, so "how it behaves today" is Observed rather than recalled. **Import mode:** if the person attaches an existing PRD or spec, map it onto the template below, list what it leaves open, and ask only those questions.
+`product/00-product-context.md` (product map, roles, plans, rules, constraints, approvers); PRDs of earlier initiatives that touched the same features; `tracker.yaml`; the product's docs location and code repositories (read-only) for changed features, so "how it behaves today" is Observed rather than recalled. **Import mode:** if the person attaches an existing PRD or spec, map it onto the template below, list what it leaves open, and ask only those questions.
 
 ## Questionnaire (skip whatever upstream files answer)
 
-**Step 1: Starting point** (only if there is no `01-brainstorm.md`; the initiative ID is allocated here)
+**Step 1: Starting point** (the initiative ID is allocated here)
 1. Describe the feature or expansion in your own words; attach notes or research.
+1b. Where did it come from (customers, support, sales, data, internal), and what evidence exists?
+1c. Every capability you have in mind, in any order and level of detail. Each is recorded verbatim in the feature inventory (section 0) and carried into section 4; nothing is dropped unless you say so.
 2. New feature or expansion? Which map IDs does it touch?
 3. Who reads this PRD and who approves it? (Confirm from the product context.)
 
@@ -145,16 +151,20 @@ Facts about the product, its users, data, rules, scale, or environment are never
 17. What is already decided and fixed?
 18. Which unknowns do you already know about?
 
+**Approaches (in chat, before the confirm sheet).** When more than one way to solve the confirmed problem is plausible, give 2 or 3 approaches, each in a few lines: how it works, where it lives in the product map, what it favors and gives up, the biggest unvalidated risk, and the first thing to test. An approach changes how the problem is solved, never the scope: each keeps every inventory item. Ask which to take forward. If only one is plausible, say so and record it. Web research on competitors or the market only if the person asks; every such fact is Reference with source and date.
+
 Before writing, show the confirm sheet: Provided facts, proposed Defaults (never for requirements, roles, or rules; only for things like placement under an existing module or NFR wording), Open questions, risks, and the placement as a table. Let the person correct it, because errors here become requirements.
 
 ## Output: `product/I-<nnn>-<slug>/02-prd.md`
 
 ```markdown
-(header: pdlc_step "P02", initiative I-<nnn>, scope I-<nnn>, depends_on [product/00-product-context.md@x, product/I-<nnn>-<slug>/01-brainstorm.md@x])
+(header: pdlc_step "P02", initiative I-<nnn>, scope I-<nnn>, depends_on [product/00-product-context.md@x])
 # PRD: I-[nnn] [name]
 
 > Open items are counted in the header (`open_items`, `blocking`); the list is in section 12.
 
+## 0. Origin and approach
+The idea as given (a short quote), source and evidence with labels, the chosen approach and its trade-off (Provided), approaches rejected with a one-line reason each, and the feature inventory: | # | Capability as shared (verbatim) | Label |. Keep it short; it is context, not requirements.
 ## 1. Problem statement
 ## 2. Goals and success metrics
 | Goal | Metric | Baseline | Target | Label |
@@ -202,4 +212,4 @@ Trade-offs, validation checkpoints, and where the PRD is thin. Never a recommend
 - An Out-of-scope decision, a priority the team sets, or a trade-off the person accepts is also recorded as a DEC.
 
 ## Tracker
-In `tracker.yaml`: add one item per new module, sub-module, and feature (type, parent, `initiative: [I-<nnn>]`, title, status `backlog`, `depends_on` from section 10, source this file). For existing features this initiative changes, add the initiative ID to their `initiative` list. Record answers to queries this run resolves (`status: answered`, `answer: file@version`). Run `lint --fix`, which computes the dependency levels. Next: product-03-ux-flows for the lowest-level scope of I-<nnn>, or product-04-user-stories for a scope with no screens (record `na: {P03: "no screens"}` for it).
+In `tracker.yaml`: add the initiative to `initiatives` (id, title, slug, status `in_definition`, empty `scopes`), then one item per new module, sub-module, and feature (type, parent, `initiative: [I-<nnn>]`, title, status `backlog`, `depends_on` from section 10, source this file). For existing features this initiative changes, add the initiative ID to their `initiative` list. Record answers to queries this run resolves (`status: answered`, `answer: file@version`). Run `lint --fix`, which computes the dependency levels. Next: product-03-ux-flows for the lowest-level scope of I-<nnn>, or product-04-user-stories for a scope with no screens (record `na: {P03: "no screens"}` for it).

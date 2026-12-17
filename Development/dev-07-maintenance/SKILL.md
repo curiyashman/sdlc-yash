@@ -1,6 +1,6 @@
 ---
 name: dev-07-maintenance
-description: "Development team, step D07 of the PDLC skills: the route for work that has no product requirement, namely hotfixes, tech debt, dependency and platform upgrades, spikes, and chores. Records one item in [docs path]/dev/maintenance/: what and why, evidence, affected code repositories and product areas, risk, the guarantee that product behavior doesn't change (or a query to product when it would), the approach, tests, and rollback; adds it to tracker.yaml as HF-, TD-, UPG-, SPK-, or CHR- with dependencies. Then the item is built with dev-04, tested with dev-05, and shipped with dev-06; a spike ends in a decision (DEC). Use for 'hotfix', 'production bug, urgent', 'tech debt', 'upgrade React / Node / the database', 'security patch', 'spike on X', 'investigate whether', 'clean up', 'chore'. Questionnaire first, assumes nothing, one .md file."
+description: "Development team, step D07 of the PDLC skills: the route for work that has no product requirement, namely hotfixes, tech debt, dependency and platform upgrades, spikes, and chores. Records one item in [docs path]/dev/maintenance/: what and why, evidence, affected code repositories and product areas, risk, the guarantee that product behavior doesn't change (or a query to product when it would), the approach, tests, and rollback; adds it to tracker.yaml as HF-, TD-, UPG-, SPK-, or CHR- with dependencies. Then the item is built with dev-04, tested in dev-04 (and dev-05 when the QA stage is off), and shipped with dev-06; a spike ends in a decision (DEC). Use for 'hotfix', 'production bug, urgent', 'tech debt', 'upgrade React / Node / the database', 'security patch', 'spike on X', 'investigate whether', 'clean up', 'chore'. Questionnaire first, assumes nothing, one .md file."
 ---
 
 # Dev 07: Maintenance
@@ -55,6 +55,8 @@ Later files cite the ID with a short title and never restate the content. [IDs]
 - `python scripts/pdlc.py next --root <docs> [--team product|design|dev|qa|deploy|security]` lists the next steps by dependency.
 - `python scripts/pdlc.py new-id <kind> [parent] --root <docs>` gives the next free ID. Always allocate IDs this way when the script can run.
 - `python scripts/pdlc.py open --root <docs>` shows every Open item and query in one view.
+- `python scripts/pdlc.py story <id> --root <docs>` shows one story in one view: card, acceptance criteria, design references, tasks, tests, files touched, queries, and bugs. `python scripts/pdlc.py index --root <docs> [--scope <id>]` lists stories by dependency level with status, depth, fix version, tasks, tests, and files.
+- `python scripts/pdlc.py contracts [API-nnn] --root <docs>` shows the API and event contracts (`dev/contracts/`): version, status, owner, consumers, and the version each client is built against.
 - `python scripts/pdlc.py trace <story-id|file-path> --root <docs> [--git <ref>]` lists the files a story touched, or the stories that touched a file. With `--git`, it compares the record with `git diff --name-only <ref>`.
 
 Where scripts can't run (no code execution, no access to the docs location), do the same checks by reading the files and say "not linted" in your reply. The CI check or the next run with the script catches the rest. [Tracker data]
@@ -67,7 +69,7 @@ Where scripts can't run (no code execution, no access to the docs location), do 
 
 **End of every run.**
 1. Write the file at its path under the docs path. If this run can't write there, send the full file and name the exact path to commit it at; nobody builds on a file that isn't committed. Set `status: approved` only on the explicit OK of the person or of the approver recorded for this step.
-2. Update `tracker.yaml`. D03 and D04 also update the task block.
+2. Update `tracker.yaml`. D04 also updates the task block.
 3. Record each decision of record in `decisions/DEC-<nnn>-<slug>.md`. [Decision log]
 4. Run `lint --fix` and fix every error this run caused, then run `board`.
 5. Name the next step and scope in one line, taken from `next`.
@@ -152,4 +154,4 @@ Filled at the end: result, DEC ID (spike or accepted risk), PRs, release.
 ```
 
 ## Tracker
-Add the item to `tracker.yaml` (`pdlc.py new-id hf|td|upg|spk|chr`; type `hotfix`, `tech_debt`, `upgrade`, `spike`, or `chore`; title; status `backlog`; `depends_on`; source this file). Run `lint --fix` and `board`. Next: dev-04-code-plan-build for the item (a spike may need no code), then dev-05-test-qa and dev-06-deploy. A hotfix uses dev-06 Hotfix mode.
+Add the item to `tracker.yaml` (`pdlc.py new-id hf|td|upg|spk|chr`; type `hotfix`, `tech_debt`, `upgrade`, `spike`, or `chore`; title; status `backlog`; `depends_on`; source this file). Run `lint --fix` and `board`. Next: dev-04-code-plan-build for the item (a spike may need no code), then dev-05-test-qa (when the QA stage is off) and dev-06-deploy. A hotfix uses dev-06 Hotfix mode.

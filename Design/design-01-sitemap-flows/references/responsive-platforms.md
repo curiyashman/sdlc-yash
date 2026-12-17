@@ -46,8 +46,7 @@ One table in `design/00-design-setup.md` section 4. Rows only for platforms the 
 |---|---|
 | G00 | Capture and confirm the profile (section 1). Everything else cites it |
 | G01 | Screen design list shows each screen's platforms and the navigation pattern per size class; charts note where the flow differs by platform |
-| G02 | One frame per screen, state, and platform or size class that the profile requires; a layout adaptation note per screen (what reflows, collapses, or changes pattern) |
-| G03 | Reviews every required platform and size class, the adaptation notes, native-convention deviations, targets, zoom and reflow, orientation |
+| G02 | One frame per screen, state, and platform or size class that the profile requires; a layout adaptation note per screen (what reflows, collapses, or changes pattern). Its review phase checks every required platform and size class, the adaptation notes, native-convention deviations, targets, zoom and reflow, orientation |
 | G04 | Tokens (type scale, spacing, grid, density) and every component spec carry the platform and responsive behavior; the test matrix covers the profile |
 
 ## 6. Test matrix (G04 and development)

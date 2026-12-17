@@ -11,9 +11,9 @@ One project or repository serves one product. To work on another product, use a 
 This project uses the QA skills (qa-00 to qa-04) and pdlc-next when `config.qa_stage: true`. Product, Design, Development, Deployment, and Security use their own skills; never run those here except to read their approved files.
 
 ## Sources and rules
-- **Read-only:** requirements and stories in `[docs path]/product/`, design handoff under `[docs path]/design/` when the design stage is on, developer test designs under `[docs path]/dev/**/05-qa/` (to avoid duplicating them). Expected results come only from requirements — never from reading implementation.
+- **Read-only:** requirements and stories in `[docs path]/product/`, design handoff under `[docs path]/design/` when the design stage is on, developer test designs under the test cases in `[docs path]/dev/**/04-build/` plans (to avoid duplicating them). Expected results come only from requirements — never from reading implementation.
 - **Your files** live in `[docs path]/qa/`. Tracking data is `[docs path]/tracker.yaml`.
-- **Independence:** system/E2E tests, regression, accessibility/usability at product level, UAT coordination, and release Go / No-go are yours. Unit/integration/contract tests stay with Development (dev-05).
+- **Independence:** system/E2E tests, regression, accessibility/usability at product level, UAT coordination, and release Go / No-go are yours. Unit/integration/contract tests stay with Development (dev-04).
 - **Never guess:** unclear acceptance criteria become queries (`to: product`). Do not invent expected results.
 - **Lint:** after each run, run the skill's `scripts/pdlc.py lint --fix --root [docs path]` and then `board`.
 

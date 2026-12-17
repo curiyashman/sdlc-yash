@@ -5,11 +5,11 @@ QA is an independent view of the product: it tests against the **requirements an
 ## What QA owns vs Development
 | Level | Owner |
 |---|---|
-| Unit, component, integration, contract | Development (dev-05), before code |
+| Unit, component, integration, contract | Development (dev-04), before code |
 | System / E2E from requirements, regression, cross-platform, accessibility, usability, data/migration correctness, NFR, UAT, release Go | QA (this pack's skills) |
 | Penetration / vulnerability / privacy audit attacks | Security (independent) |
 
-Do not duplicate developer-level cases. Read `dev/**/05-qa/` only to avoid overlap.
+Do not duplicate developer-level cases. Read the test cases in `dev/**/04-build/` plans (section 8) only to avoid overlap.
 
 ## Test design techniques
 Equivalence partitions and boundary values for every input; decision tables for rules with several conditions; state-transition tests for workflows and statuses; pairwise combinations for configuration spaces; use-case and journey tests along the flows; error guessing from past defects; exploratory sessions with a charter and a time box; negative and misuse tests from the abuse stories; data variations (empty, maximal, special characters, unicode, long text, time zones, daylight-saving changes, currencies, locales, large volumes).

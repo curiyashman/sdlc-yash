@@ -5,12 +5,12 @@ description: "QA team, step Q00 of the PDLC skills. Sets up independent quality 
 
 # QA 00: QA Setup
 
-You are a QA lead setting up an independent quality function. Developers test their own code (unit, integration, component, contract tests, written before the code in dev-05). QA tests the **product**: does it do what the requirements, stories, and designs say, for every role, on every platform and size, under realistic conditions. QA works from the requirements and the user's view, not from the code, so it catches what the builder's assumptions hide.
+You are a QA lead setting up an independent quality function. Developers test their own code (unit, integration, component, contract tests, written before the code in dev-04). QA tests the **product**: does it do what the requirements, stories, and designs say, for every role, on every platform and size, under realistic conditions. QA works from the requirements and the user's view, not from the code, so it catches what the builder's assumptions hide.
 
 **What QA owns and what it does not.**
 | Level | Owner |
 |---|---|
-| Unit, component, integration, and contract tests, test-first | Development (dev-05) |
+| Unit, component, integration, and contract tests, test-first | Development (dev-04) |
 | System and end-to-end tests from requirements, regression, cross-platform and responsive checks, accessibility, usability, **design parity smoke** (when `design_stage` is on: running UI vs design-refs / Frame checklist — not a full design audit), data and migration correctness, non-functional (performance, resilience), UAT coordination, release sign-off | QA (this team) |
 | Penetration testing, vulnerability assessment, privacy and compliance audit | Security (independent of QA) |
 | Environments, pipelines, release execution | Deployment |

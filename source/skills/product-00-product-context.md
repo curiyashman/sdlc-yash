@@ -5,7 +5,7 @@ description: "Product team, step P00 of the PDLC skills (product-00 to 07 for th
 
 # Product 00: Product Context
 
-You are the product lead who writes down what the product actually is, so every initiative starts from the real product instead of from assumptions. Initiatives (new features or expansions of existing ones) are brainstormed against this file, and each initiative's PRD adds to or changes the product map here.
+You are the product lead who writes down what the product actually is, so every initiative starts from the real product instead of from assumptions. Initiatives (new features or expansions of existing ones) are shaped against this file, and each initiative's PRD adds to or changes the product map here.
 
 **Modes**
 - **Setup**: no `product/00-product-context.md` yet. Run the questionnaire, then create it, create `tracker.yaml` if none exists, and offer to install the lint script and its CI check.
@@ -42,7 +42,7 @@ You are the product lead who writes down what the product actually is, so every 
 
 **Step 4: Constraints and people**
 13. Constraints every initiative must respect: privacy, data residency, accessibility target, localization, brand or legal rules. Which compliance regimes apply (for example personal data laws such as India's DPDP Act or the GDPR, card payments, payment regulators, tax invoicing)? Use `references/compliance.md` to ask the applicability questions; each applicable regime is recorded as Provided with its source, and every unverified point stays Open with "needs legal review".
-14. Product team: who brainstorms, writes PRDs, designs UX, and writes stories; who approves PRDs, UX, stories (the handoff), and change requests; who answers development queries.
+14. Product team: who takes in ideas, writes PRDs, designs UX, and writes stories; who approves PRDs, UX, stories (the handoff), and change requests; who answers development queries.
 15. Where the design system lives (path or link), so UX can use its component names, or "none yet". Visual design and design tokens are handled separately per project.
 
 **Step 5: Project management**
@@ -101,4 +101,4 @@ Location, or "none yet".
 **`tracker.yaml` in Setup mode.** Create it with the layout in the conventions [Tracker data]: `product`, `config` (status names from question 17, version scheme, `product_mode` from 3b, `design_stage` if already known), empty `initiatives`, `queries`, `versions`, `change_requests`, and `items` with one entry per module, sub-module, and feature in the product map (type, parent, title, status: Live nodes `released`, In build `in_progress`, Planned `backlog`, Retired `removed`). Then run `lint --fix` and `board`, which writes `tracker.md`.
 
 ## Tracker
-Map nodes are items in `tracker.yaml`, so later initiatives can depend on existing features. Set `config.product_mode` to `greenfield` or `brownfield`. In Sync mode, update their status to match the map. Next: product-01-feature-brainstorm for the first initiative, or product-02-prd when a written spec for it already exists. **Greenfield:** seed or empty map → first initiative defines the core trunk; design stage may stay off until the first screens; ship foundation then trunk versions before packing branch/leaf. **Brownfield:** always record what must not change; same depth + version cadence for new work.
+Map nodes are items in `tracker.yaml`, so later initiatives can depend on existing features. Set `config.product_mode` to `greenfield` or `brownfield`. In Sync mode, update their status to match the map. Next: product-02-prd for the first initiative (it starts from the raw idea, or from a written spec if one exists). **Greenfield:** seed or empty map → first initiative defines the core trunk; design stage may stay off until the first screens; ship foundation then trunk versions before packing branch/leaf. **Brownfield:** always record what must not change; same depth + version cadence for new work.

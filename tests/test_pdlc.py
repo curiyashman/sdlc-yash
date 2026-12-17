@@ -30,8 +30,11 @@ class Base(unittest.TestCase):
 TR = "tracker.yaml"
 STORIES = "product/I-001-bulk-invoicing/04-stories/M01.S02-bulk-actions.md"
 PRD = "product/I-001-bulk-invoicing/02-prd.md"
-QA = "dev/I-001-bulk-invoicing/05-qa/M01.S02-bulk-actions.md"
-TASKS = "dev/I-001-bulk-invoicing/03-tasks/M01.S02-bulk-actions.md"
+MOCKUPS = "design/I-001-bulk-invoicing/02-mockups/M01.S02-bulk-actions.md"
+PLAN = "dev/I-001-bulk-invoicing/04-build/M01.S02.F01-US01-plan.md"
+CONTRACTS = "dev/contracts/invoices.md"
+FRONTEND = "dev/I-001-bulk-invoicing/03-frontend/M01.S02-bulk-actions.md"
+BACKEND = "dev/I-001-bulk-invoicing/02-backend/M01.S02-bulk-actions.md"
 
 
 class TestLint(Base):
@@ -81,10 +84,17 @@ class TestLint(Base):
         e, _, _ = self.lint()
         self.assertTrue(any("stale or not yet designed" in m for m in e), e)
 
-    def test_g03_required(self):
-        self.edit("design/I-001-bulk-invoicing/03-handoff/M01.S02-bulk-actions.md", "status: approved", "status: draft")
+    def test_g02_approval_is_the_design_handoff(self):
+        self.edit(MOCKUPS, "status: approved", "status: draft")
         e, _, _ = self.lint()
-        self.assertTrue(any("G03" in m for m in e), e)
+        self.assertTrue(any("G02" in m and "design handoff" in m for m in e), e)
+
+    def test_removed_steps_are_unknown(self):
+        for step in ("P01", "G03"):
+            self.edit(PRD, 'pdlc_step: "P02"', f'pdlc_step: "{step}"')
+            e, _, _ = self.lint()
+            self.assertTrue(any(f"unknown pdlc_step '{step}'" in m for m in e), (step, e))
+            self.edit(PRD, f'pdlc_step: "{step}"', 'pdlc_step: "P02"')
 
     def test_duplicate_id(self):
         self.edit(TR, "{id: TD-001,", "{id: M01.S02.F01, type: feature, parent: M01.S02, title: dup, status: backlog}\n  - {id: TD-001,")
@@ -133,7 +143,7 @@ class TestLint(Base):
         self.assertTrue(any("not blocked" in m for m in w), w)
 
     def test_task_under_unknown_story(self):
-        self.edit("dev/I-001-bulk-invoicing/03-tasks/M01.S02-bulk-actions.md", "M01.S02.F01-US01-T01\n  title", "M01.S02.F01-US07-T01\n  title")
+        self.edit(PLAN, "id: M01.S02.F01-US01-T01\n  title", "id: M01.S02.F01-US07-T01\n  title")
         e, _, _ = self.lint()
         self.assertTrue(any("US07" in m for m in e), e)
 
@@ -148,19 +158,29 @@ class TestLint(Base):
         self.assertTrue(any("vague" in m for m in w), w)
 
     def test_test_case_must_cover_something(self):
-        self.edit(QA, "| M01.S02.F01-US02-TC01 | M01.S02.F01-US02-AC01 |", "| M01.S02.F01-US02-TC01 | general check |")
+        self.edit(PLAN, "| M01.S02.F01-US01-TC01 | M01.S02.F01-US01-AC01 |", "| M01.S02.F01-US01-TC01 | general check |")
         e, _, _ = self.lint()
         self.assertTrue(any("TC01 covers no AC" in m for m in e), e)
 
-    def test_build_needs_test_design(self):
-        self.edit(QA, "status: approved", "status: draft")
+    def test_build_record_must_be_approved(self):
+        self.edit(PLAN, "status: approved", "status: draft")
         e, _, _ = self.lint()
-        self.assertTrue(any("test design (dev-05) is not approved" in m for m in e), e)
+        self.assertTrue(any("build record" in m and "not approved" in m for m in e), e)
+
+    def test_build_needs_test_cases(self):
+        self.edit(PLAN, "| M01.S02.F01-US01-TC01 | M01.S02.F01-US01-AC01 | frontend unit", "| note | M01.S02.F01-US01-AC01 | frontend unit")
+        e, _, _ = self.lint()
+        self.assertTrue(any("no test cases" in m for m in e), e)
+
+    def test_build_needs_tasks(self):
+        self.edit(PLAN, "```yaml pdlc-tasks", "```yaml notes")
+        e, _, _ = self.lint()
+        self.assertTrue(any("no tasks" in m for m in e), e)
 
     def test_build_needs_spec_review(self):
-        self.edit(TASKS, "status: approved", "status: draft")
+        self.edit(PLAN, "## 0. Specification review", "## 0. Review")
         e, _, _ = self.lint()
-        self.assertTrue(any("specification review" in m for m in e), e)
+        self.assertTrue(any("no specification review" in m for m in e), e)
 
     def test_plan_without_maps_warns(self):
         p = os.path.join(self.root, "dev/I-001-bulk-invoicing/04-build/M01.S02.F01-US02-plan.md")
@@ -208,6 +228,7 @@ class TestFilesTouched(Base):
                   "task: M01.S02.F01-US01-T09, repo: web, state: done, ref: \"PR #41\"}\n- {path: web/src/invoices/useSelection.ts")
         self.edit(BUILD, "path: web/src/invoices/useSelection.ts, layer: fe, action: add, task: M01.S02.F01-US01-T01",
                   "path: web/src/invoices/useSelection.ts, layer: fe, action: add, task: M01.S02.F01-US02-T01")
+        self.edit(PLAN, "  budget: {files: 3, lines: \"+60 / -5\"}\n```", "  budget: {files: 3, lines: \"+60 / -5\"}\n- {id: M01.S02.F01-US02-T01, title: Other story, layer: api, status: backlog}\n```")
         e, _, _ = self.lint()
         self.assertTrue(any("US01-T09 is not in any task file" in m for m in e), e)
         self.assertTrue(any("belongs to another story" in m for m in e), e)
@@ -275,6 +296,172 @@ class TestFilesTouched(Base):
             os.chdir(old)
 
 
+class TestStoryViewIndex(Base):
+    def test_story_view_has_every_part(self):
+        text, code = pdlc.render_story(pdlc.Docs(self.root), "M01.S02.F01-US01")
+        self.assertEqual(code, 0)
+        for part in ("## Story", "M01.S02.F01-US01-AC01", "design-refs:start", "## Tasks", "M01.S02.F01-US01-T01",
+                     "## Tests", "M01.S02.F01-US01-TC01 | M01.S02.F01-US01-AC01 | Pass", "## Files touched",
+                     "web/src/invoices/useSelection.ts", "Needed by: M01.S02.F01-US02"):
+            self.assertIn(part, text)
+        self.assertNotIn("M01.S02.F01-US02-AC01 (verifies", text)
+
+    def test_story_view_shows_dependencies_queries_and_empty_parts(self):
+        text, _ = pdlc.render_story(pdlc.Docs(self.root), "M01.S02.F01-US02")
+        self.assertIn("Depends on: M01.S02.F01-US01 (In review)", text)
+        self.assertIn("Q-001", text)
+        self.assertIn("No files recorded yet.", text)
+
+    def test_unknown_story(self):
+        text, code = pdlc.render_story(pdlc.Docs(self.root), "M09.S09.F09-US09")
+        self.assertEqual(code, 1)
+
+    def test_story_heading_match_is_exact(self):
+        self.edit(STORIES, "### M01.S02.F01-US02 Send", "### M01.S02.F01-US020 Other\ntext\n### M01.S02.F01-US02 Send")
+        text, _ = pdlc.render_story(pdlc.Docs(self.root), "M01.S02.F01-US02")
+        self.assertIn("Given selected drafts", text)
+        self.assertNotIn("US020", text)
+
+    def test_index_orders_by_level_and_counts(self):
+        text = pdlc.render_index(pdlc.Docs(self.root), "M01.S02")
+        rows = [l for l in text.splitlines() if l.startswith("| 0 |") or l.startswith("| 1 |")]
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(rows[0].startswith("| 0 | M01.S02.F01-US01 |"))
+        self.assertIn("| 1/1 | 1/1 | 3 |", rows[0])
+        self.assertIn("| – | – | – |", rows[1])
+        self.assertIn("2 stories, 0 done", text)
+
+    def test_index_scope_filter(self):
+        text = pdlc.render_index(pdlc.Docs(self.root), "M01.S01")
+        self.assertIn("No stories in M01.S01", text)
+        text = pdlc.render_index(pdlc.Docs(self.root), "M01.S02.F01-US02")
+        self.assertNotIn("| M01.S02.F01-US01 | Select", text)
+
+    def test_board_has_scope_index(self):
+        board = pdlc.render_board(pdlc.Docs(self.root))
+        self.assertIn("## 10. Stories by scope", board)
+        self.assertIn("| 1 | M01.S02.F01-US02 | Send selected invoices |", board)
+
+    def test_cli_story_and_index(self):
+        for args in (["story", "M01.S02.F01-US01"], ["index", "--scope", "M01.S02"]):
+            self.assertEqual(pdlc.main(args + ["--root", self.root]), 0)
+        self.assertEqual(pdlc.main(["story", "M99.S99.F99-US99", "--root", self.root]), 1)
+
+
+class TestContracts(Base):
+    def errs(self):
+        return self.lint()[0]
+
+    def warns(self):
+        return self.lint()[1]
+
+    def test_sample_has_one_contract_with_two_clients(self):
+        docs = pdlc.Docs(self.root)
+        c = pdlc.contract_index(docs)["API-002"]
+        self.assertEqual([str(x) for x in c["consumers"]], ["web", "ios"])
+        self.assertEqual({u["client"] for u in pdlc.contract_users(docs, "API-002")}, {"web", "ios"})
+        self.assertEqual(self.errs(), [])
+
+    def test_duplicate_contract_id(self):
+        self.edit(CONTRACTS, "- id: API-002", "- id: API-001")
+        self.assertTrue(any("API-001 is defined twice" in m for m in self.errs()))
+
+    def test_contract_needs_known_owner_status_version_consumers(self):
+        self.edit(CONTRACTS, "owner: M01.S02.F01-US02", "owner: M09.S09.F09-US09")
+        self.edit(CONTRACTS, "status: approved\n  owner: M09", "status: live\n  owner: M09")
+        self.edit(CONTRACTS, "version: 1\n  status", "version: 0\n  status")
+        self.edit(CONTRACTS, "consumers: [web, ios]", "consumers: []")
+        e = self.errs()
+        for needle in ("is not in the tracker", "status must be one of", "version must be a whole number", "list the consumers"):
+            self.assertTrue(any(needle in m for m in e), (needle, e))
+
+    def test_cited_contract_must_exist(self):
+        self.edit(FRONTEND, "contract: API-001", "contract: API-077")
+        self.assertTrue(any("API-077, which is not in dev/contracts/" in m for m in self.errs()))
+        self.assertTrue(any("cites API-077" in m for m in self.errs()))
+
+    def test_frontend_plan_must_cite_a_contract_or_declare_none(self):
+        t = open(os.path.join(self.root, FRONTEND)).read()
+        t = re.sub(r"```yaml pdlc-uses.*?```", "", t, flags=re.S)
+        open(os.path.join(self.root, FRONTEND), "w").write(t)
+        self.assertTrue(any("cites no contract" in m for m in self.errs()))
+        self.edit(FRONTEND, "## 4. State and data", "```yaml pdlc-uses\n- none: static help page\n```\n## 4. State and data")
+        self.assertFalse(any("cites no contract" in m for m in self.errs()))
+
+    def test_none_needs_a_reason(self):
+        self.edit(FRONTEND, "- contract: API-001\n  client: web\n  version: 2\n  stories: [M01.S02.F01-US01]\n",
+                  "- none: \"\"\n")
+        self.assertTrue(any("needs the reason" in m for m in self.errs()))
+
+    def test_contract_change_warns_every_consumer_story(self):
+        self.edit(CONTRACTS, "version: 1\n  status: approved\n  owner: M01.S02.F01-US02", "version: 2\n  status: approved\n  owner: M01.S02.F01-US02")
+        w = self.warns()
+        self.assertTrue(any("web is built against v1, the contract is now v2" in m and "M01.S02.F01-US02" in m for m in w), w)
+        self.assertTrue(any("ios is built against v1" in m for m in w), w)
+        docs = pdlc.Docs(self.root)
+        self.assertIn("(stale)", pdlc.render_contracts(docs))
+        self.assertIn("contract is now v2", pdlc.render_story(docs, "M01.S02.F01-US02")[0])
+
+    def test_client_cannot_be_ahead_of_the_registry(self):
+        self.edit(FRONTEND, "client: ios\n  version: 1", "client: ios\n  version: 3")
+        self.assertTrue(any("built against v3, but the registry is at v1" in m for m in self.errs()))
+
+    def test_draft_contract_blocks_started_consumer(self):
+        self.edit(CONTRACTS, "status: approved\n  owner: M01.S02.F01-US02", "status: draft\n  owner: M01.S02.F01-US02")
+        self.assertEqual([m for m in self.errs() if "still a draft" in m], [])  # US02 is only ready for dev
+        self.edit(TR, "status: ready_for_dev\n    depends_on: [M01.S02.F01-US01]", "status: in_progress\n    depends_on: [M01.S02.F01-US01]")
+        self.assertTrue(any("API-002 is still a draft" in m for m in self.errs()))
+
+    def test_unlisted_client_and_missing_consumer(self):
+        self.edit(CONTRACTS, "consumers: [web, ios]", "consumers: [web, android]")
+        w = self.warns()
+        self.assertTrue(any("client 'ios' is not in the contract's consumers" in m for m in w), w)
+        self.assertTrue(any("consumer 'android' has no frontend plan" in m for m in w), w)
+
+    def test_deprecated_contract_is_flagged(self):
+        self.edit(CONTRACTS, "status: approved\n  owner: M01.S01.F02", "status: deprecated\n  owner: M01.S01.F02")
+        w = self.warns()
+        self.assertTrue(any("API-001 is deprecated" in m for m in w), w)
+
+    def test_consumer_should_depend_on_the_contract_owner(self):
+        self.edit(TR, "owner", "owner") if False else None
+        self.edit(CONTRACTS, "owner: M01.S01.F02", "owner: M01.S02.F01-US02")
+        w = self.warns()
+        self.assertTrue(any("M01.S02.F01-US01 uses API-001" in m and "does not depend on it" in m for m in w), w)
+
+    def test_story_view_shows_contracts_and_cli(self):
+        docs = pdlc.Docs(self.root)
+        text, _ = pdlc.render_story(docs, "M01.S02.F01-US02")
+        self.assertIn("builds API-002 (v1, approved)", text)
+        self.assertIn("uses API-002 on ios, built against v1", text)
+        self.assertEqual(pdlc.main(["contracts", "--root", self.root]), 0)
+        self.assertEqual(pdlc.main(["contracts", "API-002", "--root", self.root]), 0)
+        self.assertIn("## 11. Contracts", pdlc.render_board(docs))
+        self.assertEqual(pdlc.new_id(docs, "api"), "API-003")
+
+    def test_next_routes_backend_then_frontend_then_build(self):
+        self.edit(TR, "status: in_review", "status: ready_for_dev")
+        os.remove(os.path.join(self.root, PLAN))
+        os.remove(os.path.join(self.root, BACKEND))
+        step = lambda: pdlc.compute_next(pdlc.Docs(self.root), "dev")["dev"][0][0]
+        self.assertEqual(step(), "dev-02-backend")
+        open(os.path.join(self.root, BACKEND), "w").write(
+            '---\npdlc_step: "D02"\ninitiative: I-001\nscope: M01.S02\ndoc_version: 1.0.0\nstatus: approved\n'
+            'depends_on: []\nopen_items: 0\nblocking: []\nupdated: 2026-10-06\n---\n# Backend\n## Change log\n')
+        os.rename(os.path.join(self.root, FRONTEND), os.path.join(self.root, FRONTEND + ".off"))
+        self.assertEqual(step(), "dev-03-frontend")
+        os.rename(os.path.join(self.root, FRONTEND + ".off"), os.path.join(self.root, FRONTEND))
+        self.assertEqual(step(), "dev-04-code-plan-build")
+
+    def test_na_skips_a_step(self):
+        os.remove(os.path.join(self.root, FRONTEND))
+        os.remove(os.path.join(self.root, PLAN))
+        self.edit(TR, "status: in_review", "status: ready_for_dev")
+        self.edit(TR, "      - id: M01.S02\n", '      - id: M01.S02\n        na: {D03: "api only"}\n')
+        nx = pdlc.compute_next(pdlc.Docs(self.root), "dev")["dev"]
+        self.assertEqual(nx[0][0], "dev-04-code-plan-build", nx)
+
+
 class TestLevelsNextIds(Base):
     def test_levels(self):
         level, cycles = pdlc.compute_levels(pdlc.Docs(self.root))
@@ -289,12 +476,19 @@ class TestLevelsNextIds(Base):
         nx = pdlc.compute_next(pdlc.Docs(self.root), "dev")["dev"]
         self.assertIn(("dev-04-code-plan-build", "M01.S02.F01-US02"), [(a, b) for a, b, _ in nx])
 
-    def test_next_test_design_before_tasks(self):
-        os.remove(os.path.join(self.root, QA))
-        self.edit(TASKS, "dev/I-001-bulk-invoicing/05-qa/M01.S02-bulk-actions.md@1.0.0", "")
+    def test_next_goes_straight_to_build(self):
         self.edit(TR, "status: in_review", "status: ready_for_dev")
+        os.remove(os.path.join(self.root, PLAN))
         nx = pdlc.compute_next(pdlc.Docs(self.root), "dev")["dev"]
-        self.assertEqual(nx[0][0], "dev-05-test-qa", nx)
+        self.assertEqual(nx[0][:2], ("dev-04-code-plan-build", "M01.S02.F01-US01"), nx)
+        steps = {a for a, _, _ in nx}
+        self.assertFalse(steps & {"dev-03-build-tasks", "dev-05-test-qa"}, steps)
+
+    def test_next_new_initiative_starts_at_the_prd(self):
+        self.edit(TR, "initiatives:\n", "initiatives:\n  - {id: I-002, title: Other, slug: other, status: in_definition, scopes: []}\n")
+        nx = pdlc.compute_next(pdlc.Docs(self.root), "product")["product"]
+        self.assertIn(("product-02-prd", "I-002"), [(a, b) for a, b, _ in nx])
+        self.assertNotIn("product-01-feature-brainstorm", {a for a, _, _ in nx})
 
     def test_g04_design_system_file_is_valid(self):
         d = os.path.join(self.root, "design")
@@ -355,9 +549,11 @@ class TestLevelsNextIds(Base):
         self.assertEqual(pdlc.new_id(d, "sub-module", "M01"), "M01.S03")
 
     def test_board_renders(self):
+        self.edit(TR, "      - id: M01.S02\n", '      - id: M01.S02\n        na: {D03: "api only"}\n')
         text = pdlc.render_board(pdlc.Docs(self.root))
         self.assertIn("## 2. Initiative board", text)
-        self.assertIn("n/a (no data change)", text)
+        self.assertIn("| D02 | D03 | Built |", text)
+        self.assertIn("n/a (api only)", text)
         self.assertIn("1/2 built", text)
 
     def test_fix_writes_levels_in_place(self):

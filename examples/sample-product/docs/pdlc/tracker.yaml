@@ -23,7 +23,6 @@ initiatives:
     status: in_progress
     scopes:
       - id: M01.S02
-        na: {D02: "no data change"}
 items:
   - {id: M01, type: module, title: Billing, status: released}
   - {id: M01.S01, type: sub-module, parent: M01, title: Invoices, status: released}

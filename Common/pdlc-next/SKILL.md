@@ -44,6 +44,8 @@ Later files cite the ID with a short title and never restate the content. [IDs]
 - `python scripts/pdlc.py next --root <docs> [--team product|design|dev|qa|deploy|security]` lists the next steps by dependency.
 - `python scripts/pdlc.py new-id <kind> [parent] --root <docs>` gives the next free ID. Always allocate IDs this way when the script can run.
 - `python scripts/pdlc.py open --root <docs>` shows every Open item and query in one view.
+- `python scripts/pdlc.py story <id> --root <docs>` shows one story in one view: card, acceptance criteria, design references, tasks, tests, files touched, queries, and bugs. `python scripts/pdlc.py index --root <docs> [--scope <id>]` lists stories by dependency level with status, depth, fix version, tasks, tests, and files.
+- `python scripts/pdlc.py contracts [API-nnn] --root <docs>` shows the API and event contracts (`dev/contracts/`): version, status, owner, consumers, and the version each client is built against.
 - `python scripts/pdlc.py trace <story-id|file-path> --root <docs> [--git <ref>]` lists the files a story touched, or the stories that touched a file. With `--git`, it compares the record with `git diff --name-only <ref>`.
 
 Where scripts can't run (no code execution, no access to the docs location), do the same checks by reading the files and say "not linted" in your reply. The CI check or the next run with the script catches the rest. [Tracker data]
@@ -56,7 +58,7 @@ Where scripts can't run (no code execution, no access to the docs location), do 
 
 **End of every run.**
 1. Write the file at its path under the docs path. If this run can't write there, send the full file and name the exact path to commit it at; nobody builds on a file that isn't committed. Set `status: approved` only on the explicit OK of the person or of the approver recorded for this step.
-2. Update `tracker.yaml`. D03 and D04 also update the task block.
+2. Update `tracker.yaml`. D04 also updates the task block.
 3. Record each decision of record in `decisions/DEC-<nnn>-<slug>.md`. [Decision log]
 4. Run `lint --fix` and fix every error this run caused, then run `board`.
 5. Name the next step and scope in one line, taken from `next`.
@@ -114,6 +116,7 @@ Facts about the product, its users, data, rules, scale, or environment are never
    - **Not committed:** files that other teams can't rely on yet.
 4. For "where are we", add the summary and initiative board from `tracker.md` in a few lines: per initiative, which steps are approved, what is handed off, what is built, tested, and released.
 5. For "what is open", show the output of `open`: Open items per file, with the blocking ones first, and the open queries.
+6. For "show me this story" or "how far is this scope", run `python scripts/pdlc.py story <id> --root <docs>` (one story: card, acceptance criteria, design references, tasks, tests, files touched, queries) or `index --scope <id>` (the scope's stories by dependency level with status, tasks, tests, and files). For "what touched this file", use `trace <path>`. For "which clients use this API" or "what changed in a contract", use `contracts [API-nnn]`. Summarize in chat; don't paste long output.
 
 ## Rules
 - Never resolve a finding yourself: name the skill that owns it. A wrong status goes to product-06, a stale file to its own step, a query to the team it is addressed to.

@@ -8,8 +8,7 @@ This file holds the full rules that the PDLC core in each SKILL.md summarizes. R
 |---|---|---|---|---|
 | Any | – | pdlc-next | product | nothing; regenerates `tracker.md` and answers "what next", "where are we", "what is open" |
 | Product | P00 | product-00-product-context | product | `product/00-product-context.md`; creates `tracker.yaml` |
-| Product | P01 | product-01-feature-brainstorm | one initiative | `product/I-<nnn>-<slug>/01-brainstorm.md` |
-| Product | P02 | product-02-prd | one initiative | `product/I-<nnn>-<slug>/02-prd.md` |
+| Product | P02 | product-02-prd | one initiative | `product/I-<nnn>-<slug>/02-prd.md` (intake, approach, and requirements; section 0 holds the origin and feature inventory) |
 | Product | P03 | product-03-ux-flows | one scope | `product/I-<nnn>-<slug>/03-ux/<scope>-<slug>.md`, `product/_sitemap.md` |
 | Product | P04 | product-04-user-stories | one scope | `product/I-<nnn>-<slug>/04-stories/<scope>-<slug>.md` |
 | Product | P05 | product-05-change-request | any time | `product/change-requests/CR-<nnn>-<slug>.md` |
@@ -17,15 +16,14 @@ This file holds the full rules that the PDLC core in each SKILL.md summarizes. R
 | Product | P07 | product-07-launch | one released version | `product/launch/<version>.md` |
 | Design | G00 | design-00-design-setup | product | `design/00-design-setup.md` |
 | Design | G01 | design-01-sitemap-flows | one initiative | `design/I-<nnn>-<slug>/01-sitemap-flows.md` + FigJam charts |
-| Design | G02 | design-02-screen-mockups | one scope | `design/I-<nnn>-<slug>/02-mockups/<scope>-<slug>.md` + frames or HTML prototype |
-| Design | G03 | design-03-design-handoff | one scope | `design/I-<nnn>-<slug>/03-handoff/<scope>-<slug>.md` (the design handoff) |
+| Design | G02 | design-02-screen-mockups | one scope | `design/I-<nnn>-<slug>/02-mockups/<scope>-<slug>.md` + frames or HTML prototype; its review phase writes the story-to-frame map (section 12) and, on approval, is the design handoff |
 | Design | G04 | design-04-design-system | product (optional) | `design/04-design-system.md` (audit and proposal), then `design/system/` (foundations, token sources, component and pattern specs) |
 | Development | D00 | dev-00-dev-setup | product | `dev/00-dev-setup.md` |
 | Development | D01 | dev-01-tech-design | baseline, then one initiative | `dev/architecture.md`; `dev/I-<nnn>-<slug>/01-tech-design.md` |
-| Development | D02 | dev-02-data-model | one handed-off scope | `dev/I-<nnn>-<slug>/02-data-model/<scope>-<slug>.md`, `dev/_shared-entities.md` |
-| Development | D03 | dev-03-build-tasks | one handed-off scope | `dev/I-<nnn>-<slug>/03-tasks/<scope>-<slug>.md` (`pdlc-tasks` blocks and the specification review) |
-| Development | D04 | dev-04-code-plan-build | one story, bug, or maintenance item | `dev/I-<nnn>-<slug>/04-build/<id>-plan.md` (or `dev/maintenance/<id>-plan.md`), plus code |
-| Development | D05 | dev-05-test-qa | one scope (test design first, results later) or version | `dev/I-<nnn>-<slug>/05-qa/<scope>-<slug>.md` or `dev/releases/<version>-qa.md` |
+| Development | D02 | dev-02-backend | one handed-off scope | `dev/I-<nnn>-<slug>/02-backend/<scope>-<slug>.md` (data model, services, authorization, jobs), `dev/contracts/<domain>.md` (API and event contracts), `dev/_shared-entities.md` |
+| Development | D03 | dev-03-frontend | one handed-off scope | `dev/I-<nnn>-<slug>/03-frontend/<scope>-<slug>.md` (clients, screens, components, state, contracts used) |
+| Development | D04 | dev-04-code-plan-build | one story, bug, or maintenance item | `dev/I-<nnn>-<slug>/04-build/<id>-plan.md` (or `dev/maintenance/<id>-plan.md`): the build record with tasks (`pdlc-tasks`), tests designed first, the specification review, and files touched (`pdlc-files`); plus code |
+| Development | D05 | dev-05-test-qa | scope QA or one version (only when the QA stage is off) | results in the build records, or `dev/releases/<version>-qa.md` |
 | Development | D06 | dev-06-deploy | one version or event (when Deployment stage is off) | `dev/releases/<version-or-event>.md` |
 | Development | D07 | dev-07-maintenance | one maintenance item | `dev/maintenance/<id>-<slug>.md` |
 | QA | Q00 | qa-00-qa-setup | product (when QA stage is on) | `qa/00-qa-setup.md` |
@@ -49,14 +47,13 @@ This file holds the full rules that the PDLC core in each SKILL.md summarizes. R
 
 ## Flow
 
-- **Product:** P00 once. Then, per initiative, P01 and P02. Then, per scope, P03 and P04.
-- **Design** (when the product has a design stage): G00 once. G04 when a design system is needed (`config.design_system` not `none`): audit/proposal, then **foundation phase** (foundations, core atoms, page shells/templates) before story-level screens when the verdict is Create or Refine; Adopt may open the foundation gate immediately. Development builds approved G04 phases as M00 foundations. Then G01 per initiative, then G02 and G03 per scope (G02 waits on the foundation gate when it applies).
+- **Product:** P00 once. Then, per initiative, P02 (intake, approach, and PRD in one step). Then, per scope, P03 and P04.
+- **Design** (when the product has a design stage): G00 once. G04 when a design system is needed (`config.design_system` not `none`): audit/proposal, then **foundation phase** (foundations, core atoms, page shells/templates) before story-level screens when the verdict is Create or Refine; Adopt may open the foundation gate immediately. Development builds approved G04 phases as M00 foundations. Then G01 per initiative, then G02 per scope (mockups, review, and handoff in one step; it waits on the foundation gate when that applies).
 - **Development:** D00 and the D01 baseline once. Then D01 per initiative. Per handed-off scope:
-  1. D02, the data model.
-  2. D05 in test-design mode: developer-level test cases (unit, integration, contract) from acceptance criteria, edge cases, and threats, before any code.
-  3. D03, the tasks plus the specification review, which approves the design, criteria, constraints, and tests together.
-  4. D04 per story: the agent builds in a sandbox until the approved tests pass.
-  5. D05 again for developer-level results. When the QA stage is on, stories then move to `in_qa` for independent QA (Q01–Q02); D05 does not issue the release Go.
+  1. D02, the backend: data model, services, and the contracts every client will use; then D03, the frontend plan for each client, written against those contracts (a client may start against mocks once its contracts are `approved`). A scope with no backend or no client work marks `na` for that step.
+  2. D04 per story, plan phase: the tasks, the developer-level test cases (unit, integration, contract; from acceptance criteria, edge cases, and threats), and the files to touch, in one build record. A person approves it as the specification review, which approves the design, criteria, constraints, and tests together.
+  3. D04 per story, build phase: the approved tests are written first, then the agent builds in a sandbox until they pass, and reconciles the files touched.
+  4. Stories then move to `in_qa`. With the QA stage on, independent QA (Q01–Q02) takes over. With it off, D05 records scope QA and version QA.
 - **QA** (when `config.qa_stage: true`): Q00 once. Q01 may start once stories are approved (in parallel with build). Q02 runs when stories are `in_qa`. Q03 is the release Go / No-go in pre-production. Q04 covers non-functional work as needed.
 - **Deployment** (when `config.deploy_stage: true`): O00 once, then O01 environments and O02 pipeline; O04 observability when environments exist. O03 runs releases. O05 handles incidents. When this stage is on, D06 is not used for release or incident work (except as a pointer to Deployment).
 - **Security** (when `config.security_stage: true`): independent engagements S00–S05. Security does not read other teams' docs for findings. A Security Go (S05) is required before production promote when the stage is on.
@@ -137,7 +134,7 @@ A scope is handed off when its stories carry the ready-for-dev status. How a sco
 |---|---|---|---|
 | No design stage | any | ready for dev | at P04 approval |
 | Design stage¹ | no screens (P03 is n/a) | ready for dev | at P04 approval |
-| Design stage¹ | has screens | in design | the scope's G03 design handoff is approved |
+| Design stage¹ | has screens | in design | the scope's G02 mockups are reviewed and approved (the design handoff) |
 
 ¹ `design/00-design-setup.md` is approved, or `config.design_stage: true` is set in `tracker.yaml`.
 
@@ -145,7 +142,7 @@ A scope is handed off when its stories carry the ready-for-dev status. How a sco
 - the stories file
 - the initiative's `02-prd.md`
 - the scope's `03-ux` file
-- with a design stage, the scope's `03-handoff` file and the frames or prototype it lists
+- with a design stage, the scope's `02-mockups` file (section 12 maps stories to frames) and the frames or prototype it lists
 
 Development uses the versions pinned in the stories file's header and builds only from handed-off scopes.
 
@@ -212,15 +209,15 @@ Functional requirements, business rules, non-functional requirements, task build
 
 Reviewing every line an agent writes doesn't scale. Development reviews the **specification and the tests** before any code, then lets the coding agent build in an isolated sandbox until the approved tests pass. Line-by-line review is kept for the code where it matters most.
 
-1. **Tests first (D05, test-design mode).** For a handed-off scope, D05 writes the test cases before any build: one or more per acceptance criterion, edge case, applicable threat mitigation (TH), and eval case (EV). Each one has its level and its expected result, citing the IDs it covers. With the person's approval, the automated tests are written as failing tests. A person reviews the tests, not just their names.
-2. **Specification review charter (D03).** Before any story is built, the reviewers named in `dev/00-dev-setup.md` approve, together:
+1. **Tests first (D04, plan phase).** For a ready-for-dev story, D04 writes the test cases before any build: one or more per acceptance criterion, edge case, applicable threat mitigation (TH), and eval case (EV). Each one has its level and its expected result, citing the IDs it covers. With the person's approval, the automated tests are written as failing tests. A person reviews the tests, not just their names.
+2. **Specification review charter (D04).** Before any story is built, the reviewers named in `dev/00-dev-setup.md` approve, together:
    - the architecture and tech-design decisions the stories use
    - the acceptance criteria and edge cases, as handed off
    - the constraints (NFRs, threat mitigations, compliance)
    - the test design, with every criterion covered
    - the tasks and their change budgets
 
-   D03 is approved only when this review is signed. It is the gate for D04.
+   The build record is approved only when this review is signed. It is the gate for the build phase.
 3. **Sandbox build (D04).** The coding agent works in an isolated working copy, branch, or container, with no production credentials and no access to production data. It iterates until every required check passes: the approved tests, lint and type checks, the **dependency audit** (below), the change budget, and the reuse map. Approved tests are read-only to the agent. Changing, skipping, or weakening one needs the reviewers' approval again, recorded in the plan.
 
 ## Dependency audit (Layer 1)
@@ -234,12 +231,12 @@ Default on for every product with a package manager. This is **not** a Security 
 
 ## Design parity smoke (QA)
 
-When `design_stage` is on and a story has visible UI, independent QA includes a **thin design check** — not a second G03.
+When `design_stage` is on and a story has visible UI, independent QA includes a **thin design check** — not a second design review.
 
-- **Plan (Q01, or D05 when QA stage is off):** for each UI story, at least one TC that cites Screen · state (and frame link from design-refs / G03). Expected = matches the handoff frame for layout, key components, and that state — not a redesign review.
+- **Plan (Q01, or D05 when QA stage is off):** for each UI story, at least one TC that cites Screen · state (and frame link from design-refs / G02 mockups). Expected = matches the handoff frame for layout, key components, and that state — not a redesign review.
 - **Execute (Q02 / D05 results):** compare the running UI (or screenshot) to the Frame checklist / design-refs; Fail → bug (or query to Design if the frame is wrong). Record evidence.
 - **Release (Q03):** smoke the design-parity TCs for UI stories in the version when design stage is on.
-- **Out of scope for this check:** design-system audits, full a11y deep-dives, token inventories (those stay in G03/G04 and dedicated a11y cases).
+- **Out of scope for this check:** design-system audits, full a11y deep-dives, token inventories (those stay in G02's review and G04, and dedicated a11y cases).
 - **`design_stage` off or `no visible change`:** skip; mark `n/a`.
 4. **Risk-tiered human review.** Reviewers don't re-read all generated code. They check:
    - that tests were not weakened
@@ -299,9 +296,27 @@ Agents read code to answer questions, not to digest files. This follows the idea
   Depth never overrides `depends_on`. A version should prefer a complete **trunk** (plus its deps) before packing **branch**/**leaf** stories of the same feature. Record depth in `tracker.yaml` (`depth:`); optional shorthand in priority notes is fine if the team already uses priorities that way.
 - **Timelines belong to the team.** No skill proposes dates, durations, deadlines, sprint contents, time-based phases, capacity, estimates, or priorities. When the team provides them (including depth and `fix_version`), they are recorded as Provided and never change the dependency order.
 
+## Contracts
+
+One API (or event) is defined once and used by every client. Contracts live in `dev/contracts/<domain>.md`, written by D02 and cited by D03 and D04.
+
+- **ID:** `API-nnn` for request and response calls, `EVT-nnn` for events and webhooks (`pdlc.py new-id api|evt`). IDs are stable and never reused.
+- **Registry entry** (a `yaml pdlc-contracts` block): `id`, `title`, `kind` (rest, graphql, rpc, event), `endpoint`, `version` (a whole number), `status` (`draft`, `approved`, `deprecated`), `owner` (the story or feature that builds it), `consumers` (clients that call it), `serves` (requirement IDs); a deprecated one adds `replaced_by`.
+- **Use entry** (a `yaml pdlc-uses` block in a `03-frontend` file): `contract`, `client`, `version` (the version this client was built against), `stories`. A scope that calls no API writes `none: "<reason>"`.
+- **Rules `pdlc.py lint` enforces:**
+  - an ID is defined once; owner, status, version, and consumers are present and valid
+  - every use cites a contract that exists, names a client, and is not built against a newer version than the registry
+  - a client built against an older version than the registry warns, naming its stories, so every consumer is re-checked when a contract changes
+  - a story that uses a `draft` contract cannot be started; clients may start against mocks once the contract is `approved`
+  - an approved `03-frontend` file cites at least one contract or declares `none`
+  - a consumer story should depend on the story that builds the contract, so the build order follows it
+  - a deprecated contract in use warns
+- **Changing a contract:** a compatible change bumps `version` in the registry (through D02 in update mode, or in the pull request that changes it); a breaking change adds a new ID and marks the old one `deprecated` with `replaced_by`. Clients move one at a time.
+- **Views:** `pdlc.py contracts [ID]` and the board's Contracts section show each contract and the version each client is built against; `pdlc.py story <id>` shows the contracts a story builds and uses.
+
 ## Initiatives
 
-An initiative is one new feature or one expansion of existing features, started in P01 (or P02 when a write-up already exists).
+An initiative is one new feature or one expansion of existing features, started in P02 (from a raw idea or from a write-up).
 - **IDs:** `I-001`, `I-002`, and so on, allocated with `pdlc.py new-id initiative`.
 - **Files:** they live in `product/I-<nnn>-<slug>/`, `design/I-<nnn>-<slug>/`, and `dev/I-<nnn>-<slug>/`.
 - **Scopes:** an initiative's scopes are listed in `tracker.yaml` under the initiative. The first scope-level run for a scope adds it.
@@ -320,7 +335,7 @@ IDs are never renumbered or reused; a removed item keeps its ID with the status 
 | Edge case | `M01.S01.F01-EC01` | stories file (feature register) | ec |
 | Acceptance criterion | `M01.S01.F01-US01-AC01` (inside its story, `AC01` is enough) | stories file | ac |
 | Flow, screen | `<scope>-FL01`, `<scope>-SC01` (scope of the run that created it) | UX file | fl, sc |
-| Task, sub-task | `M01.S01.F01-US01-T01`, `...-T01-ST01` | task file (`pdlc-tasks` block) | task, subtask |
+| Task, sub-task | `M01.S01.F01-US01-T01`, `...-T01-ST01` | build record (`pdlc-tasks` block) | task, subtask |
 | Test case | `M01.S01.F01-US01-TC01` | QA file | tc |
 | Initiative | `I-001` | `tracker.yaml` | initiative |
 | Query, change request, bug | `Q-001`, `CR-001`, `BUG-001` | `tracker.yaml` | query, cr, bug |
@@ -346,7 +361,7 @@ IDs are never renumbered or reused; a removed item keeps its ID with the status 
 |---|---|
 | `backlog` | known, not yet in definition |
 | `in_definition` | product is defining it |
-| `in_design` | approved by product, waiting for the design handoff (design stage only) |
+| `in_design` | approved by product, waiting for the mockups and design handoff (design stage only) |
 | `ready_for_dev` | handed off |
 | `in_progress` | |
 | `in_review` | pull request open |
@@ -367,8 +382,8 @@ Environment names come from `dev/00-dev-setup.md`, where each environment is mar
 | Step | Covers |
 |---|---|
 | P00, G00, G04, D00 | the whole product (G04 component and pattern specs: `foundations`, `component-<name>`, `pattern-<name>`) |
-| P01, P02, G01, D01 | one initiative |
-| P03, P04, G02, G03, D02, D03 | one scope (a module, sub-module, or feature from the initiative's PRD) |
+| P02, G01, D01 | one initiative |
+| P03, P04, G02, D02, D03 | one scope (a module, sub-module, or feature from the initiative's PRD) |
 | D04 | one story, bug, or maintenance item |
 | D05 | one scope or one version |
 | D06 | one version or event |
@@ -431,7 +446,7 @@ initiatives:
     status: in_progress
     scopes:
       - id: M01.S02
-        na: {D02: "no data change"}
+        na: {D03: "api only, no client work"}
 items:                          # modules, sub-modules, features, stories, bugs, maintenance items
   - {id: M01.S02.F01, type: feature, parent: M01.S02, title: Bulk send, status: in_progress, initiative: [I-001],
      source: product/I-001-bulk-invoicing/02-prd.md}
@@ -457,7 +472,7 @@ change_requests:
   - {id: CR-001, title: , initiative: I-001, status: draft, file: }   # draft | approved | applied | rejected
 ```
 
-**Tasks and sub-tasks** are not in `tracker.yaml`. D03 writes them in the scope's task file as a fenced block whose info string is `yaml pdlc-tasks`. D04 updates their status there. `pdlc.py` reads them for dependencies, levels, counts, and the board.
+**Tasks and sub-tasks** are not in `tracker.yaml`. D04 writes them in the story's build record (`04-build/<story-id>-plan.md`) as a fenced block whose info string is `yaml pdlc-tasks`, and updates their status there. `pdlc.py` reads them for dependencies, levels, counts, and the board.
 
 ````markdown
 ```yaml pdlc-tasks
@@ -497,11 +512,11 @@ Lint rules: a story, bug, or maintenance item (not a spike) at `in_review` or la
   - its dependencies are known, its product handshake is complete, and every upstream story it Depends on is already handed off (`ready_for_dev` or later) — or every upstream map item is `done` / `released`
   - the screens it cites are in an approved UX file (or UX is n/a)
   - its stories file is approved
-  - with a design stage and screens: the scope's G03 is approved and its design references are present and not stale
+  - with a design stage and screens: the scope's G02 mockups are approved and its design references are present and not stale
   - stories are drafted Level 0 → N so handoff order matches `depends_on`
 - **Definition of done (story):**
   - every task and sub-task is done
-  - every test case for its acceptance criteria and edge cases passes (D05)
+  - every test case for its acceptance criteria and edge cases passes (results in its build record)
   - the code is merged and the affected docs are updated
 - **A bug's parent** is the story it breaks. A maintenance item's source is its `dev/maintenance/` file.
 

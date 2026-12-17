@@ -25,8 +25,7 @@ One project or repository serves one product. To work on another product, use a 
 |---|---|---|
 | Where are we, what's next, what is open or blocked, lint the docs | pdlc-next | nothing |
 | Set up or update the product context, document the existing product, sync the map after a release | product-00-product-context | nothing |
-| Share a feature idea, a customer request, an expansion of an existing feature, messy notes | product-01-feature-brainstorm | product context |
-| Write or import the PRD for an initiative | product-02-prd | product context (and the brainstorm, if it exists) |
+| Share a feature idea, a customer request, an expansion of an existing feature, messy notes; write or import the PRD for an initiative | product-02-prd | product context |
 | User flows, screens, wireframes, the sitemap for a scope | product-03-ux-flows | the initiative's PRD |
 | Stories, edge cases, acceptance criteria; hand a scope off to design (or to development when there is no design stage) | product-04-user-stories | the PRD and the scope's UX file (or UX n/a) |
 | Change an approved requirement, add or remove scope, a query that changes a requirement | product-05-change-request | the file being changed |
@@ -34,7 +33,7 @@ One project or repository serves one product. To work on another product, use a 
 | Launch kit, customer release notes, changelog, help articles, announcements | product-07-launch | a released version |
 
 ## Tie-breakers
-- A new idea for the product goes to product-01, which starts a new initiative. If the text holds several features, product-01 says how many there are and takes them one at a time.
+- A new idea for the product goes to product-02, which starts a new initiative (intake, approach, and PRD in one step). If the text holds several features, product-02 says how many there are and takes them one at a time.
 - More capability for an initiative whose PRD is still a draft goes to product-02 in update mode. After the PRD is approved, it goes to product-05.
 - A query from design or development that only needs clarification: answer it by re-running the product step that owns the file, in update mode. A query that changes a requirement goes to product-05.
 - Mockups, Figma, and HTML prototypes belong to the design team's skills, outside this project. They start from the approved product-03 and product-04 files and `product/_sitemap.md`.

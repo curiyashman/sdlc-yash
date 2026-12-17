@@ -48,11 +48,11 @@ Walk the chain from where the change starts. For **every** area, set Status to o
 | 4 | P04 stories and handoff | Stories to change / add / remove; edge-case registers (EC); acceptance criteria (AC); ready-for-dev / handoff status | Product, re-run P04 |
 | 5 | G01–G04 design | Sitemap/flow charts, frames or prototype, design handoff, design-references on stories, and `design/04-design-system.md` / `design/system/` when a design system exists (only if design stage is on; else record `none` — design stage off). G04 alone may still apply when `design_system` is set and screens share tokens/components | Design, re-run G01–G04 as needed |
 | 6 | D01 tech design / architecture | Layers (L1–L13), DECs, threat model, approved packages | Development, re-run D01 |
-| 7 | D02 data model | Entities, fields, migrations, existing-data rules, shared entities | Development, re-run D02 |
-| 8 | D03 tasks | Tasks / sub-tasks to change, add, or remove; specification review still valid? | Development, re-run D03 |
+| 7 | D02 / D03 backend and frontend | Entities, fields, migrations, existing-data rules, shared entities; services, API contracts (new version or ID, every consuming client); screens, components, client state | Development, re-run D02 and D03 |
+| 8 | D04 build records | Tasks, tests, and files of stories to change, add, or remove; specification review still valid? | Development, update the plan in D04 |
 | 9 | D04 built code | Stories already in progress / in review / done / released: rework, rollback, feature flags | Development, re-run D04 |
-| 10 | D05 developer tests | Developer-level TCs to rewrite or rerun; eval sets owned in Dev | Development, re-run D05 |
-| 11 | Q01–Q03 independent QA | Test plans, execution, release sign-off (only if `qa_stage` on; else `none` — QA stage off; D05 covers product QA) | QA, re-run Q01–Q03 |
+| 10 | Developer tests (in D04 build records) | Developer-level TCs to rewrite or rerun; eval sets owned in Dev | Development, update the plan in D04 |
+| 11 | Q01–Q03 independent QA | Test plans, execution, release sign-off (only if `qa_stage` on; else `none` — QA stage off; D05 covers scope and version product QA) | QA, re-run Q01–Q03 |
 | 12 | O00–O05 / D06 deploy | Environments, pipelines, releases, incidents (O* if `deploy_stage` on; else D06) | Deployment or Development |
 | 13 | S00–S05 security engagement | Open engagements, findings, accepted risks (only if `security_stage` on; else privacy/compliance obligations still audited in area 14) | Security |
 | 14 | Ops / support / launch | Runbooks, support FAQ, launch kit, help content | Product / ops |
@@ -74,7 +74,7 @@ Walk the chain from where the change starts. For **every** area, set Status to o
 2. Update the product file where the change starts (usually the initiative's `02-prd.md`) in update mode: bump `doc_version`, add the CR ID to `change_requests`, add a change-log row. Update the product map if nodes change.
 3. For every downstream product file affected: list the re-run. Lint marks it stale on its own once the source file's version moves on (MAJOR or MINOR), so nothing is marked by hand. It is updated by re-running its own step in update mode, which reads this CR. A direct edit only for a mechanical change the person approves here.
 4. For every design or development file affected: list the re-run (lint shows it as stale). Never edit it. Design references in the stories concerned are marked `stale` by the design team's next run (G02 update mode); list those stories in the CR.
-5. Stories whose handoff changes go back out of the ready-for-dev status until P04 is re-run and re-approved (and, with a design stage, G03 is re-approved for scopes with screens); the re-approved files are the new handoff.
+5. Stories whose handoff changes go back out of the ready-for-dev status until P04 is re-run and re-approved (and, with a design stage, G02 is re-approved for scopes with screens); the re-approved files are the new handoff.
 6. In `tracker.yaml`: add or update the entry under `change_requests` (status `approved`, then `applied`); reopen affected items (back to `backlog` or `in_progress`); set removed items to `removed` (never delete them); add new items as `backlog`; set the query that triggered the CR to `became_cr` with the CR ID as its answer.
 7. Record the decision (approved, deferred, or rejected, and why) as a DEC that the CR file cites. The DEC should point at the impact-area table, not restate every row.
 
@@ -97,10 +97,10 @@ Status: Proposed | Analyzed (all 16 areas filled).
 | 4 | P04 stories / handoff | | | | | | | |
 | 5 | G01–G04 design | | | | | | | |
 | 6 | D01 tech design | | | | | | | |
-| 7 | D02 data model | | | | | | | |
-| 8 | D03 tasks | | | | | | | |
+| 7 | D02 / D03 backend and frontend | | | | | | | |
+| 8 | D04 build records | | | | | | | |
 | 9 | D04 built code | | | | | | | |
-| 10 | D05 developer tests | | | | | | | |
+| 10 | Developer tests (D04) | | | | | | | |
 | 11 | Q01–Q03 independent QA | | | | | | | |
 | 12 | O00–O05 / D06 deploy | | | | | | | |
 | 13 | S00–S05 security engagement | | | | | | | |

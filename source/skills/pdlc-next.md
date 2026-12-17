@@ -23,6 +23,7 @@ You are the dispatcher for every team in the chain (Product, Design, Development
    - **Not committed:** files that other teams can't rely on yet.
 4. For "where are we", add the summary and initiative board from `tracker.md` in a few lines: per initiative, which steps are approved, what is handed off, what is built, tested, and released.
 5. For "what is open", show the output of `open`: Open items per file, with the blocking ones first, and the open queries.
+6. For "show me this story" or "how far is this scope", run `python scripts/pdlc.py story <id> --root <docs>` (one story: card, acceptance criteria, design references, tasks, tests, files touched, queries) or `index --scope <id>` (the scope's stories by dependency level with status, tasks, tests, and files). For "what touched this file", use `trace <path>`. For "which clients use this API" or "what changed in a contract", use `contracts [API-nnn]`. Summarize in chat; don't paste long output.
 
 ## Rules
 - Never resolve a finding yourself: name the skill that owns it. A wrong status goes to product-06, a stale file to its own step, a query to the team it is addressed to.

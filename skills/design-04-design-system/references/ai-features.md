@@ -12,7 +12,7 @@ Read this pack when a feature uses an AI model (generation, classification, extr
 ## Design (design-02)
 Show every state an AI feature has: thinking or streaming, partial result, low confidence, refusal, failure and retry, human handover, edit and undo of AI output, and feedback capture (for example a thumbs up or down with a reason). Make clear which content the AI generated.
 
-## Development (dev-01, dev-03, dev-04)
+## Development (dev-01, dev-04)
 - **Model choice:** the decision, as a DEC: provider, model, version pinning, region, and data retention terms (Reference, with date).
 - **Prompts:** prompts are versioned files in the code repository with an ID and a change log. A prompt change is a code change with its own eval run.
 - **Guardrails:** input and output checks, tool permissions for agents, and limits on actions an agent may take without confirmation.

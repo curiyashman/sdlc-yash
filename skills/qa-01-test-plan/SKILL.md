@@ -46,6 +46,8 @@ Later files cite the ID with a short title and never restate the content. [IDs]
 - `python scripts/pdlc.py next --root <docs> [--team product|design|dev|qa|deploy|security]` lists the next steps by dependency.
 - `python scripts/pdlc.py new-id <kind> [parent] --root <docs>` gives the next free ID. Always allocate IDs this way when the script can run.
 - `python scripts/pdlc.py open --root <docs>` shows every Open item and query in one view.
+- `python scripts/pdlc.py story <id> --root <docs>` shows one story in one view: card, acceptance criteria, design references, tasks, tests, files touched, queries, and bugs. `python scripts/pdlc.py index --root <docs> [--scope <id>]` lists stories by dependency level with status, depth, fix version, tasks, tests, and files.
+- `python scripts/pdlc.py contracts [API-nnn] --root <docs>` shows the API and event contracts (`dev/contracts/`): version, status, owner, consumers, and the version each client is built against.
 - `python scripts/pdlc.py trace <story-id|file-path> --root <docs> [--git <ref>]` lists the files a story touched, or the stories that touched a file. With `--git`, it compares the record with `git diff --name-only <ref>`.
 
 Where scripts can't run (no code execution, no access to the docs location), do the same checks by reading the files and say "not linted" in your reply. The CI check or the next run with the script catches the rest. [Tracker data]
@@ -58,7 +60,7 @@ Where scripts can't run (no code execution, no access to the docs location), do 
 
 **End of every run.**
 1. Write the file at its path under the docs path. If this run can't write there, send the full file and name the exact path to commit it at; nobody builds on a file that isn't committed. Set `status: approved` only on the explicit OK of the person or of the approver recorded for this step.
-2. Update `tracker.yaml`. D03 and D04 also update the task block.
+2. Update `tracker.yaml`. D04 also updates the task block.
 3. Record each decision of record in `decisions/DEC-<nnn>-<slug>.md`. [Decision log]
 4. Run `lint --fix` and fix every error this run caused, then run `board`.
 5. Name the next step and scope in one line, taken from `next`.
@@ -107,7 +109,7 @@ Facts about the product, its users, data, rules, scale, or environment are never
 **5. Short chat reply.** In one or two sentences, cover the file, what needs a decision, the lint result, and the next step. Never paste the file into chat.
 
 ## Upstream files
-`qa/00-qa-setup.md`; for the scope: `product/I-<nnn>-<slug>/04-stories/<scope>-<slug>.md` (stories, edge cases, acceptance criteria), `03-ux/<scope>-<slug>.md` (screens, states, copy, validation, visibility), `02-prd.md` (FRs, BRs, NFRs, existing behavior that must not change); with a design stage `design/I-<nnn>-<slug>/03-handoff/<scope>-<slug>.md` and the frames (visual reference for UI checks), and `design/00-design-setup.md` (platform and responsive profile); `tracker.yaml` (stories, bugs, versions). Read-only and not required: `dev/I-<nnn>-<slug>/05-qa/` developer-level cases, to avoid duplicating them. Do not derive expectations from code. `references/qa-techniques.md` and, for features with an AI model, `references/ai-features.md` (eval cases); `references/compliance.md` for obligations; `references/secure-by-design.md` for the abuse and privacy cases to cover functionally.
+`qa/00-qa-setup.md`; for the scope: `product/I-<nnn>-<slug>/04-stories/<scope>-<slug>.md` (stories, edge cases, acceptance criteria), `03-ux/<scope>-<slug>.md` (screens, states, copy, validation, visibility), `02-prd.md` (FRs, BRs, NFRs, existing behavior that must not change); with a design stage `design/I-<nnn>-<slug>/02-mockups/<scope>-<slug>.md` (section 12, the story-to-frame map) and the frames (visual reference for UI checks), and `design/00-design-setup.md` (platform and responsive profile); `tracker.yaml` (stories, bugs, versions). Read-only and not required: the test cases in `dev/I-<nnn>-<slug>/04-build/` plans (section 8), the developer-level cases, to avoid duplicating them. Do not derive expectations from code. `references/qa-techniques.md` and, for features with an AI model, `references/ai-features.md` (eval cases); `references/compliance.md` for obligations; `references/secure-by-design.md` for the abuse and privacy cases to cover functionally.
 
 ## Questionnaire (skip what upstream files answer)
 1. Which initiative and scope? (Its stories file must be approved.)
@@ -123,7 +125,7 @@ Facts about the product, its users, data, rules, scale, or environment are never
 2. **Approach per area:** technique (equivalence and boundary, decision table, state transition, journey, exploratory charter, and so on), depth by risk, manual or automated.
 3. **Cases:** each case implements one check, carries a TC ID (`pdlc.py new-id tc <story>`), covers one or more requirement IDs, and has preconditions, steps, expected result (cites the AC, adds only test-specific values), platform and size coverage, data, and priority. Every EC has at least one case.
 4. **Cross-cutting sets:** accessibility cases (keyboard, screen reader, zoom, contrast, target size), responsive and platform cases from the design profile, localization, permission matrix per role, session and error behavior, privacy flows (consent, withdrawal, export, deletion), and AI eval cases where applicable.
-4b. **Design parity smoke** (when `config.design_stage: true` and the story has UI; conventions [Design parity smoke]): for each UI story, add at least one TC that cites Screen · state and the frame link from design-refs / G03. Expected = the running UI matches that frame for layout, key components, and state. Skip with `n/a` when design stage is off or design-refs say `no visible change`. Do not re-audit the design system here.
+4b. **Design parity smoke** (when `config.design_stage: true` and the story has UI; conventions [Design parity smoke]): for each UI story, add at least one TC that cites Screen · state and the frame link from design-refs / G02 mockups. Expected = the running UI matches that frame for layout, key components, and state. Skip with `n/a` when design stage is off or design-refs say `no visible change`. Do not re-audit the design system here.
 5. **Regression set:** behavior that must not change and neighbouring scopes this change could break, from earlier plans.
 6. **Traceability:** a matrix from each requirement ID to its cases, with no uncovered requirement and no case without a requirement.
 7. **Review:** play back the plan summary (counts by type, risk, platform), get product review of the expected results, and approval.

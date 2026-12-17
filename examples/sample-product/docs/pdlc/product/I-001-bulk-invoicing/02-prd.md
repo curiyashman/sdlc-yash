@@ -4,13 +4,20 @@ initiative: I-001
 scope: I-001
 doc_version: 1.2.0
 status: approved
-depends_on: [product/00-product-context.md@1.1.0, product/I-001-bulk-invoicing/01-brainstorm.md@1.0.0]
+depends_on: [product/00-product-context.md@1.1.0]
 change_requests: []
 open_items: 1
 blocking: []
 updated: 2026-10-02
 ---
 # PRD: I-001 Bulk invoicing
+## 0. Origin and approach
+Idea as given: "Let me send many invoices at once from the invoice list." Source: support tickets (Provided).
+Chosen approach: select drafts in the invoice list and send them as one background job. Trade-off: per-invoice results appear after the job runs.
+| Approach considered | Why not |
+|---|---|
+| A separate bulk-send page | Splits the workflow away from the invoice list |
+Feature inventory: 1) select draft invoices, 2) send selected invoices. Both are placed in section 4.
 ## 4. Placement
 | ID | Level | Name | Change | Label |
 |---|---|---|---|---|

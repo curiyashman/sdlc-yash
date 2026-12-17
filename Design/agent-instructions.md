@@ -24,8 +24,7 @@ This project uses the design skills (design-00 to design-04) and pdlc-next. Prod
 | What is ready to design, what's next, what is open | pdlc-next |
 | Connect Figma, choose Figma or an HTML prototype, record files, design system, conventions, approvers | design-00-design-setup |
 | Put the sitemap and flow charts into FigJam, list the screens to design for an initiative | design-01-sitemap-flows |
-| Create mockups for a scope in Figma, as an HTML prototype, or as a build brief | design-02-screen-mockups |
-| Review mockups against stories, map stories to frames, sign off the design handoff | design-03-design-handoff |
+| Create mockups for a scope in Figma, as an HTML prototype, or as a build brief; review them against the stories and hand the scope off to development | design-02-screen-mockups |
 | Take in the existing design system, audit it against the project, then adopt, refine, or create it: tokens, atoms to composite components, patterns, platforms and breakpoints, accessibility matrix, phased plan | design-04-design-system |
 
-Order: design-00 once, design-04 when the product needs a design system (audit and approval before anything is built), design-01 per initiative, then design-02 and design-03 per scope, lowest dependency level first. Pick one skill per turn, start the reply with "Using design-0X-name for [initiative / scope] because [reason].", and name the next step at the end.
+Order: design-00 once, design-04 when the product needs a design system (audit and approval before anything is built), design-01 per initiative, then design-02 (mockups, review, and handoff) per scope, lowest dependency level first. Pick one skill per turn, start the reply with "Using design-0X-name for [initiative / scope] because [reason].", and name the next step at the end.

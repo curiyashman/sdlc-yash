@@ -20,7 +20,7 @@ This step changes another team's items only in their tracking fields (status, fi
 {{CORE}}
 
 ## Upstream files
-`product/00-product-context.md` (status names, estimate unit, rhythm, version scheme, tool mapping, approvers); `tracker.yaml`; the task blocks in `dev/**/03-tasks/`; and, through `pdlc.py lint`, the headers of every file under the docs path.
+`product/00-product-context.md` (status names, estimate unit, rhythm, version scheme, tool mapping, approvers); `tracker.yaml`; the task blocks in `dev/**/04-build/`; and, through `pdlc.py lint`, the headers of every file under the docs path.
 
 ## Questionnaire (per operation; skip what the data answers)
 

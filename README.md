@@ -1,10 +1,18 @@
 # PDLC skills: Product, Design, Development, QA, Deployment, and Security
 
-**39** Agent Skills for a team that builds one or more products. The skills take an idea through requirements, design, build, developer tests, optional independent QA, release/ops, optional security audit, and launch — with a shared tracker and a script that keeps the chain consistent.
+**37** Agent Skills for a team that builds one or more products with AI coding agents. The skills take an idea through requirements, design, build, developer tests, optional independent QA, release/ops, optional security audit, and launch — with a shared tracker and a script that keeps the chain consistent.
 
-- **Product** (`product-00` to `07`) turns ideas for new features, or expansions of existing ones, into requirements and user stories. It also owns change requests, the tracker, and the launch kit. Sets `product_mode` (`greenfield` | `brownfield`).
-- **Design** (`design-00` to `04`, optional via `design_stage`) turns approved stories into Figma mockups or an HTML prototype, and can audit/create a design system (G04). Foundations (tokens, core atoms, page shells) gate story-level screens when required.
-- **Development** (`dev-00` to `07`) builds, runs developer-level tests, dependency audit (Layer 1), and (when optional stages are off) also owns product QA Go and deploy/incidents. It handles maintenance (hotfixes, tech debt, upgrades, spikes, chores).
+**Version 2 is lean.** Fewer documents, more traceability:
+- **One PRD step** (P02) takes a raw idea through intake, approach, and requirements. **One design step** (G02) does mockups, review, and handoff.
+- **One build record per story** (D04) holds the tasks, the tests designed before code, the specification review, and the **files touched**. Nothing is planned in separate scope-level task or test files.
+- **Backend and frontend are separate skills.** D02 (backend) owns the database, services, and the **API contracts**; D03 (frontend) plans each client (web, iOS, Android, admin) against contract IDs and versions. One API definition serves every client, and lint flags every client when a contract changes.
+- **Dense features stay readable:** `pdlc.py story <id>` shows one story with its criteria, tasks, tests, contracts, and files; `index` shows a scope by dependency level; `trace` answers "what touched this file".
+
+Version 2 is for **new projects**. A project that already uses version 1 keeps the copy it installed; the old steps P01, G03, and D03 (old meaning) no longer exist, and there is no migration.
+
+- **Product** (`product-00`, `02` to `07`) turns ideas for new features, or expansions of existing ones, into requirements and user stories. It also owns change requests, the tracker, and the launch kit. Sets `product_mode` (`greenfield` | `brownfield`).
+- **Design** (`design-00` to `02`, `04`; optional via `design_stage`) turns approved stories into Figma mockups or an HTML prototype, reviews them against the stories, hands the scope to development (all in G02), and can audit/create a design system (G04). Foundations (tokens, core atoms, page shells) gate story-level screens when required.
+- **Development** (`dev-00` to `07`) designs the backend (database, services, and the API contracts shared by every client) and the frontend of each client, plans (tasks, tests first, files touched) and builds, runs developer-level tests, dependency audit (Layer 1), and (when optional stages are off) also owns product QA Go and deploy/incidents. It handles maintenance (hotfixes, tech debt, upgrades, spikes, chores).
 - **QA** (`qa-00` to `04`, optional via `qa_stage`) independently checks the product against requirements, including a thin **design parity smoke** when design stage is on, and issues the release Go / No-go.
 - **Deployment** (`deploy-00` to `05`, optional via `deploy_stage`) owns environments, pipelines, releases, observability, and incidents (one process path; platform details live in reference packs).
 - **Security** (`sec-00` to `05`, optional via `security_stage`) independently scopes, attacks, audits, reports, and retests — isolated from other teams' docs. Leave off for day-to-day work; use for engagements.
@@ -12,7 +20,7 @@
 
 **Default for small teams:** leave `qa_stage`, `deploy_stage`, and `security_stage` false. Development keeps D05 (including release Go) and D06 (release/incidents), plus Layer 1 dependency audit. Turn Design on when you have UI; turn other stages on only when that team exists.
 
-Every skill proposes answers for the person to confirm and assumes nothing. Each fact is labeled Provided, Observed, Reference, Default, Recommendation, or Open. Each run delivers one `.md` file. Prefer **cite by ID, don't copy** — thin tables over restated PRD text.
+Every skill proposes answers for the person to confirm and assumes nothing. Each fact is labeled Provided, Observed, Reference, Default, Recommendation, or Open. Each run delivers one `.md` file (the build record is a living file the agent updates). Prefer **cite by ID, don't copy** — thin tables over restated PRD text.
 
 ## How it fits together
 
@@ -36,32 +44,50 @@ Every skill proposes answers for the person to confirm and assumes nothing. Each
   | Behavior | US, EC, AC | stories |
   | Screens and flows | SC, FL | UX |
   | Technical choices | L1 to L13, DEC | architecture |
-  | Tasks | T, ST | task file |
-  | Tests | TC | Dev QA file and/or independent QA plan |
+  | Tasks | T, ST | the story build record (D04) |
+  | Contracts | API, EVT | contract registry (`dev/contracts/`) |
+  | Tests | TC | the story build record (D04) and/or independent QA plan |
 
   Every later file cites the ID. The lint script checks that every cited ID exists. Brownfield stories include a **Delta** (what changes vs unchanged AC IDs).
-- **The handoff package.** Build from stories + cited PRD/UX — and, with design stage, approved G03 + design-refs frames — not from parallel doc trees alone. With a design stage, product approval moves stories to *in design*; G03 makes them *ready for dev*. Without one, product approval makes them ready for dev directly. Gaps become queries in `tracker.yaml`; only `product-05-change-request` changes an approved requirement.
-- **Closed loop with design.** Each story gets a design-references block. UI tasks (D03) cite frame + state; D04 plans include a Frame checklist and a design parity note before `in_qa`. QA runs a thin design parity smoke (not a second G03). Lint reports handed-off stories with missing or stale references.
+- **The handoff package.** Build from stories + cited PRD/UX — and, with design stage, approved G02 mockups + design-refs frames — not from parallel doc trees alone. With a design stage, product approval moves stories to *in design*; G02's review and handoff makes them *ready for dev*. Without one, product approval makes them ready for dev directly. Gaps become queries in `tracker.yaml`; only `product-05-change-request` changes an approved requirement.
+- **Closed loop with design.** Each story gets a design-references block. UI tasks cite frame + state; D04 build records include a Frame checklist and a design parity note before `in_qa`. QA runs a thin design parity smoke (not a second design review). Lint reports handed-off stories with missing or stale references.
 - **Design foundations first.** When `design_system` is planned/create/refine, finish G04 Phase 0 (foundations, core atoms, page shells) and set `design_system_foundation: approved` before story-level G02. Adopt/none do not block G02.
 - **Requirements in EARS.** Functional requirements, business rules, NFRs, task build lines, and agent rules are single EARS sentences. Lint rejects requirement rows that aren't. Acceptance criteria stay Given/When/Then, and each one names the requirement it verifies.
-- **Specification first, then sandboxed build.** For each scope: developer-level tests before code (dev-05, test design) → specification review (dev-03) → coding agent builds in a sandbox until locked tests pass (dev-04), including **dependency audit** (npm audit / pip-audit / equivalent from D00). When `qa_stage` is on, independent QA owns system/E2E and the release Go (qa-03).
+- **Specification first, then sandboxed build.** For each story, one build record (dev-04): tasks + developer-level tests designed before code + files to touch → specification review and approval → tests written first and locked → coding agent builds in a sandbox until they pass, then reconciles the files touched, including **dependency audit** (npm audit / pip-audit / equivalent from D00). When `qa_stage` is on, independent QA owns system/E2E and the release Go (qa-03).
 - **Lean code.** Agents read by stated goal (read map), search before writing (reuse map), copy the example file for each pattern, stay within each task's change budget, write nothing no requirement needs, delete what they replace, and write no test without a test-case ID.
 - **Layer 1 security (always on).** Dependency audit while developing and in CI. Full Security engagements (S00–S05) stay optional via `security_stage`.
 - **Per product.** The skills name no repository. Each product records its own docs location and code repositories. Every run first settles which product it is for.
 
+## What one feature leaves behind
+
+| Step | File | Written by |
+|---|---|---|
+| P02 | `product/I-001-…/02-prd.md` (section 0 holds origin and approach) | Product |
+| P03, P04 | `03-ux/<scope>.md`, `04-stories/<scope>.md` (stories, criteria, edge cases) | Product |
+| G01, G02 | `01-sitemap-flows.md`, `02-mockups/<scope>.md` (frames, review, handoff) | Design |
+| D01 | `dev/architecture.md` (once), `01-tech-design.md` | Development |
+| D02 | `02-backend/<scope>.md`, `dev/contracts/<domain>.md` | Development |
+| D03 | `03-frontend/<scope>.md` (one section per client) | Development |
+| D04 | `04-build/<story>-plan.md`: tasks, tests, specification review, files touched | Development, per story |
+
+One PRD per initiative, five files per scope (UX, stories, mockups, backend, frontend), a contract registry per API domain, and one build record per story, instead of a document per step per team. QA, Deployment, and Security add files only when their stage is on.
+
 ## The tracker is data, kept honest by a script
 
-`tracker.yaml` holds initiatives, scopes, items, queries, versions, and change requests. `tracker.md` is generated from it and never edited by hand. Tasks and sub-tasks live in a `pdlc-tasks` YAML block in each scope's task file, so the tracker stays small.
+`tracker.yaml` holds initiatives, scopes, items, queries, versions, and change requests. `tracker.md` is generated from it and never edited by hand. Tasks and sub-tasks live in a `pdlc-tasks` YAML block, and files touched in a `pdlc-files` block, both in the story's build record (`dev/.../04-build/`); API and event contracts live in `pdlc-contracts` blocks in `dev/contracts/`. The tracker itself stays small.
 
 `tools/pdlc.py` (Python 3; PyYAML optional) is bundled in every skill as `scripts/pdlc.py`:
 
 | Command | What it does |
 |---|---|
-| `lint [--fix]` | Checks EARS rows, TC→criteria mapping, test-design and specification-review gates, headers, stale upstream files, IDs, citations, dependency cycles/levels, query rules, ready-for-dev and design-handoff rules, design references, **upstream-ready story deps**, the **design foundation gate**, and **files touched** (built stories must list them). `--fix` writes dep levels. |
-| `board` | Regenerates `tracker.md`: summary, initiative board, what next, open items and queries, blocked, stale, items by dependency level, versions, change requests. Shows stage flags. |
+| `lint [--fix]` | Checks EARS rows, TC→criteria mapping, test-design and specification-review gates, headers, stale upstream files, IDs, citations, dependency cycles/levels, query rules, ready-for-dev and design-handoff rules, design references, **upstream-ready story deps**, the **design foundation gate**, **files touched** (built stories must list them), and **contracts** (one registry, clients built against current versions, no start on a draft contract). `--fix` writes dep levels. |
+| `board` | Regenerates `tracker.md`: summary, initiative board, what next, open items and queries, blocked, stale, items by dependency level, versions, change requests, stories by scope. Shows stage flags. |
 | `next [--team product\|design\|dev\|qa\|deploy\|security]` | The exact skill and scope to run next for each team, by dependency level (including foundation-before-G02 when the gate applies). |
-| `new-id KIND [PARENT]` | The next free ID: initiative, module, sub-module, feature, story, task, subtask, fr, br, nfr, ec, ac, ev, sc, fl, tc, bug, query, cr, dec, hf, td, upg, spk, or chr. |
+| `new-id KIND [PARENT]` | The next free ID: initiative, module, sub-module, feature, story, task, subtask, fr, br, nfr, ec, ac, ev, sc, fl, tc, api, evt, bug, query, cr, dec, hf, td, upg, spk, or chr. |
 | `open` | Every Open item and query in one view. |
+| `contracts [ID]` | The API and event contracts in `dev/contracts/` with version, status, owner, consumers, and the version each client is built against (stale ones marked). Also written into `tracker.md` section 11. |
+| `story ID` | One story in one view: card, acceptance criteria, design references, tasks, tests, files touched, queries, bugs. |
+| `index [--scope ID]` | Stories of a scope (or all) by dependency level with status, depth, fix version, tasks, tests, and files. Also written into `tracker.md` section 10. |
 | `trace TARGET [--git REF] [--repo NAME]` | Files a story, bug, or maintenance item touched (from the `pdlc-files` block in its build plan), or the items that touched a file path. `--git` compares the record with `git diff --name-only REF`. |
 
 Every step ends by running `lint --fix` and `board`. Where scripts can't run, the skill does the checks by reading and says "not linted". The CI check in the product's repository (`references/ci-pdlc-lint.yml`) catches the rest.
@@ -77,8 +103,7 @@ Every step ends by running `lint --fix` and `board`. Where scripts can't run, th
 | Step | Skill | Works on | Output (under the docs path) |
 |---|---|---|---|
 | P00 | [product-00-product-context](Product/product-00-product-context/SKILL.md) | product | `product/00-product-context.md`, `tracker.yaml` (`product_mode`) |
-| P01 | [product-01-feature-brainstorm](Product/product-01-feature-brainstorm/SKILL.md) | one initiative | `product/I-<nnn>-<slug>/01-brainstorm.md` |
-| P02 | [product-02-prd](Product/product-02-prd/SKILL.md) | one initiative | `product/I-<nnn>-<slug>/02-prd.md` |
+| P02 | [product-02-prd](Product/product-02-prd/SKILL.md) | one initiative | `product/I-<nnn>-<slug>/02-prd.md` (intake from the raw idea, approach, then requirements) |
 | P03 | [product-03-ux-flows](Product/product-03-ux-flows/SKILL.md) | one scope | `product/I-<nnn>-<slug>/03-ux/<scope>.md`, `product/_sitemap.md` |
 | P04 | [product-04-user-stories](Product/product-04-user-stories/SKILL.md) | one scope | `product/I-<nnn>-<slug>/04-stories/<scope>.md` (Level 0→N; brownfield Delta) |
 | P05 | [product-05-change-request](Product/product-05-change-request/SKILL.md) | any time | `product/change-requests/CR-<nnn>.md` (mandatory impact-area audit) |
@@ -90,8 +115,7 @@ Every step ends by running `lint --fix` and `board`. Where scripts can't run, th
 |---|---|---|---|
 | G00 | [design-00-design-setup](Design/design-00-design-setup/SKILL.md) | product | `design/00-design-setup.md` (Figma capability, or HTML prototype as the medium) |
 | G01 | [design-01-sitemap-flows](Design/design-01-sitemap-flows/SKILL.md) | one initiative | `design/I-<nnn>-<slug>/01-sitemap-flows.md` + FigJam charts |
-| G02 | [design-02-screen-mockups](Design/design-02-screen-mockups/SKILL.md) | one scope | `design/I-<nnn>-<slug>/02-mockups/<scope>.md` + frames (after foundation gate when it applies) |
-| G03 | [design-03-design-handoff](Design/design-03-design-handoff/SKILL.md) | one scope | `design/I-<nnn>-<slug>/03-handoff/<scope>.md` |
+| G02 | [design-02-screen-mockups](Design/design-02-screen-mockups/SKILL.md) | one scope | `design/I-<nnn>-<slug>/02-mockups/<scope>.md` + frames (after foundation gate when it applies); its review phase writes the story-to-frame map and is the design handoff |
 | G04 | [design-04-design-system](Design/design-04-design-system/SKILL.md) | product | `design/04-design-system.md`, then `design/system/` (Phase 0 foundations first when Create/Refine) |
 
 ### Development (`Development/`)
@@ -99,10 +123,10 @@ Every step ends by running `lint --fix` and `board`. Where scripts can't run, th
 |---|---|---|---|
 | D00 | [dev-00-dev-setup](Development/dev-00-dev-setup/SKILL.md) | product | `dev/00-dev-setup.md` (incl. dependency-audit command), lint script and CI |
 | D01 | [dev-01-tech-design](Development/dev-01-tech-design/SKILL.md) | baseline, then one initiative | `dev/architecture.md`; `dev/I-<nnn>-<slug>/01-tech-design.md` |
-| D02 | [dev-02-data-model](Development/dev-02-data-model/SKILL.md) | one handed-off scope | `dev/I-<nnn>-<slug>/02-data-model/<scope>.md` |
-| D03 | [dev-03-build-tasks](Development/dev-03-build-tasks/SKILL.md) | one handed-off scope | `dev/I-<nnn>-<slug>/03-tasks/<scope>.md` (UI tasks cite frame + state; vertical slice) |
-| D04 | [dev-04-code-plan-build](Development/dev-04-code-plan-build/SKILL.md) | one story, bug, or maintenance item | plan (Frame checklist, dependency audit, design parity) + sandboxed build |
-| D05 | [dev-05-test-qa](Development/dev-05-test-qa/SKILL.md) | scope or version | developer tests first; product QA / design parity smoke / release Go when `qa_stage` is off |
+| D02 | [dev-02-backend](Development/dev-02-backend/SKILL.md) | one handed-off scope | `dev/I-<nnn>-<slug>/02-backend/<scope>.md` (data model, services, authorization, jobs) and `dev/contracts/<domain>.md` (API and event contracts, shared by all clients) |
+| D03 | [dev-03-frontend](Development/dev-03-frontend/SKILL.md) | one handed-off scope | `dev/I-<nnn>-<slug>/03-frontend/<scope>.md` (every client's screens, components, state, and the contract IDs and versions it uses) |
+| D04 | [dev-04-code-plan-build](Development/dev-04-code-plan-build/SKILL.md) | one story, bug, or maintenance item | `dev/I-<nnn>-<slug>/04-build/<id>-plan.md`: tasks (`pdlc-tasks`), tests designed first, specification review, files touched (`pdlc-files`), Frame checklist, dependency audit, design parity; then the sandboxed build |
+| D05 | [dev-05-test-qa](Development/dev-05-test-qa/SKILL.md) | scope or version | product QA / design parity smoke / release Go when `qa_stage` is off (results go in the build records) |
 | D06 | [dev-06-deploy](Development/dev-06-deploy/SKILL.md) | version or event | release/incident when `deploy_stage` is off; otherwise use Deployment |
 | D07 | [dev-07-maintenance](Development/dev-07-maintenance/SKILL.md) | one maintenance item | `dev/maintenance/<id>.md` (HF, TD, UPG from audits, SPK, CHR) |
 
@@ -153,7 +177,7 @@ Install skills once (below). In the **product** repo create `docs/pdlc/` and run
 
 1. **P00** — `product_mode: greenfield`, version scheme, depth rings on (foundation → trunk → branch → leaf).
 2. **Foundations** — `dev-00` / `dev-01` baseline; Design G00 + G04 Phase 0 if UI; M00 enablers as needed.
-3. **First initiative** — full PRD tree (P01–P02); stories Level 0→N with `depth` tags (P04).
+3. **First initiative** — full PRD tree (P02); stories Level 0→N with `depth` tags (P04).
 4. **Ship thin** — P06 puts only **foundation** then **trunk** (+ deps) into `fix_version`; leave branch/leaf for later versions. Build still follows dependency order inside that set.
 5. **Later versions** — add branch/leaf or the next module’s trunk the same way.
 
@@ -161,11 +185,11 @@ Big requirement tree, fast cycles: **deps order the work; versions cut the harve
 
 ## Typical flow
 1. **Setup:** Product runs `product-00` once (`product_mode`). Optional: Design (`design-00`, then G04 Phase 0 when needed), QA (`qa-00`), Deployment (`deploy-00`), Security (engagement via `sec-00`). Development runs `dev-00` (record dependency-audit command) and the `dev-01` baseline once.
-2. **Per idea:** `product-01`, then `product-02` for the initiative's PRD (full scope; no silent MVP cut).
+2. **Per idea:** `product-02` takes the raw idea through intake, approach, and the initiative's PRD (full scope; no silent MVP cut).
 3. **Per scope**, lowest dependency level first:
    - Product: `product-03`, then `product-04` (Level 0→N; `depth` tags; brownfield Delta when Live is touched).
-   - Design (if on): foundation gate clear → `design-01` → `design-02` → `design-03`.
-   - Development: `dev-01` → `dev-02` → `dev-05` (test design) → `dev-03` → `dev-04` (Frame checklist, audit, design parity) → `dev-05` (developer results).
+   - Design (if on): foundation gate clear → `design-01` → `design-02` (mockups, review, handoff).
+   - Development: `dev-01` → `dev-02` (backend and contracts) → `dev-03` (each client's plan) → `dev-04` per story (tasks and tests first, specification review, build, files touched, Frame checklist, audit, design parity).
    - QA (if on): `qa-01` after stories approved (incl. design parity smoke TCs); `qa-02` when stories are `in_qa`.
 4. **Release (P06 chooses the set):** prefer complete trunk (+ deps) before branch/leaf of the same feature.
    - Stages off: `dev-06` → `dev-05` version Go → `dev-06` promote → `product-07`.
@@ -219,7 +243,7 @@ python3 source/build.py --check    # what CI runs: fails if the folders are out 
 python3 -m unittest discover tests # script tests against examples/sample-product
 ```
 
-`examples/sample-product/` is a small fictional product (Ledgerly) run through the Product/Design/Development path. It is the test fixture for the script and a worked example of the files, the header, `tracker.yaml`, the task blocks, the design references, and a DEC.
+`examples/sample-product/` is a small fictional product (Ledgerly) run through the Product/Design/Development path. It is the test fixture for the script and a worked example of the files, the header, `tracker.yaml`, a story build record (tasks, tests, files touched), a contract registry used by two clients, the design references, and a DEC.
 
 ## Contributing
 

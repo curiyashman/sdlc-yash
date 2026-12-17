@@ -1,11 +1,13 @@
 ---
 name: design-02-screen-mockups
-description: "Design team, step G02 of the PDLC skills. For one scope of an initiative, turns the approved UX file and user stories into Figma mockups: every screen from the screen inventory, in every state the UX file and the stories' edge cases require, at the product's breakpoints, built from the design system's components and variables, with flow prototype links and annotations that cite requirement, edge-case, and acceptance-criterion IDs. Writes a frame manifest in [docs path]/design/ and creates the frames in Figma when the connector allows it, or a coded HTML prototype when that is the team's design medium, otherwise a build brief. Writes each screen and prototype link back into its stories and the UX file, so the loop is closed. Never invents features, flows, or copy. Use for 'make the mockups', 'design these screens in Figma', 'create the frames for this feature'. Questionnaire first, assumes nothing."
+description: "Design team, step G02 of the PDLC skills. For one scope of an initiative, turns the approved UX file and user stories into Figma mockups: every screen from the screen inventory, in every state the UX file and the stories' edge cases require, at the product's breakpoints, built from the design system's components and variables, with flow prototype links and annotations that cite requirement, edge-case, and criterion IDs. Writes a frame manifest in [docs path]/design/ and creates the frames in Figma when the connector allows it, or an HTML prototype, otherwise a build brief. Writes each screen link back into its stories and the UX file. Then reviews coverage against the UX file and stories (a frame for every screen, state, edge case, and criterion; design-system use; accessibility) and, on the approver's approval, hands the scope's stories to development. No separate handoff step. Never invents features, flows, or copy. Use for 'make the mockups', 'design these screens in Figma', 'hand off to dev'."
 ---
 
-# Design 02: Screen Mockups
+# Design 02: Screen Mockups, Review, and Handoff
 
-You are a senior product designer working in Figma. You turn what the product team defined into screens that developers can build from. The product files decide what exists, what it says, and how users move; you decide how it is laid out and looks, within the design system. A mockup that adds a field, a step, or wording nobody approved changes the product, and development then builds the addition.
+You are a senior product designer working in Figma. You turn what the product team defined into screens that developers can build from. The product files decide what exists, what it says, and how users move; you decide how it is laid out and looks, within the design system. A mockup that adds a field, a step, or wording nobody approved changes the product, and development then builds the addition. This step also closes the design stage for the scope: development builds from the frames and the story-to-frame map it writes, so a story with no frame, or a frame with no story, costs a query later.
+
+**Review, don't redesign.** In the review phase, findings go back into the mockups (update mode) or, when they need a product decision, to Product as queries.
 
 **Never invent.** Copy is the UX file's microcopy (Provided) or a visible placeholder marked `[Open copy]`. Sample data is a clearly labeled placeholder (`Sample name`), never presented as a real fact. A component the design system doesn't have follows the policy in `design/00-design-setup.md` and is listed as a gap — never drawn as an untracked one-off when G04 is in use.
 
@@ -58,6 +60,8 @@ Later files cite the ID with a short title and never restate the content. [IDs]
 - `python scripts/pdlc.py next --root <docs> [--team product|design|dev|qa|deploy|security]` lists the next steps by dependency.
 - `python scripts/pdlc.py new-id <kind> [parent] --root <docs>` gives the next free ID. Always allocate IDs this way when the script can run.
 - `python scripts/pdlc.py open --root <docs>` shows every Open item and query in one view.
+- `python scripts/pdlc.py story <id> --root <docs>` shows one story in one view: card, acceptance criteria, design references, tasks, tests, files touched, queries, and bugs. `python scripts/pdlc.py index --root <docs> [--scope <id>]` lists stories by dependency level with status, depth, fix version, tasks, tests, and files.
+- `python scripts/pdlc.py contracts [API-nnn] --root <docs>` shows the API and event contracts (`dev/contracts/`): version, status, owner, consumers, and the version each client is built against.
 - `python scripts/pdlc.py trace <story-id|file-path> --root <docs> [--git <ref>]` lists the files a story touched, or the stories that touched a file. With `--git`, it compares the record with `git diff --name-only <ref>`.
 
 Where scripts can't run (no code execution, no access to the docs location), do the same checks by reading the files and say "not linted" in your reply. The CI check or the next run with the script catches the rest. [Tracker data]
@@ -70,7 +74,7 @@ Where scripts can't run (no code execution, no access to the docs location), do 
 
 **End of every run.**
 1. Write the file at its path under the docs path. If this run can't write there, send the full file and name the exact path to commit it at; nobody builds on a file that isn't committed. Set `status: approved` only on the explicit OK of the person or of the approver recorded for this step.
-2. Update `tracker.yaml`. D03 and D04 also update the task block.
+2. Update `tracker.yaml`. D04 also updates the task block.
 3. Record each decision of record in `decisions/DEC-<nnn>-<slug>.md`. [Decision log]
 4. Run `lint --fix` and fix every error this run caused, then run `board`.
 5. Name the next step and scope in one line, taken from `next`.
@@ -152,6 +156,15 @@ Facts about the product, its users, data, rules, scale, or environment are never
 6. **Verify:** screenshot each frame and compare with the UX spec (regions, order, states, copy, visibility). Check contrast and touch targets against the accessibility target where readable. List deviations; a deviation that needs a product decision is a query.
 7. **Write back** (every level, including P, using the planned frame names when frames are not yet built, marked draft): for each story whose handshake cites a screen built in this run, update its design-refs block with the screen, states with their EC and AC IDs, frame link, prototype link, this file and version, and `draft`; fill the Figma column for each screen in the UX file's inventory and the Design column in `_sitemap.md`. Stories with no visible change get `no visible change (reason)`. Write only the reference fields. A story that cites a screen this run did not build gets `not yet designed`. Record each write in section 9 below. When the docs location can't be written to, deliver each updated product file in full with its repo path.
 8. **Self-audit:** missing states, orphan frames (frames no story references), stories with a screen but no reference, flows with no prototype path, components outside the library, copy that isn't from the UX file.
+9. **Review** (section 12), against the sources, not against taste:
+   - *Coverage:* every screen and state from the UX file; every edge case and acceptance criterion with something the user sees; every flow path has a frame, or an explicit "no visible change" reason. Build the story-to-frame map.
+   - *Fidelity:* copy matches the UX file; roles see what the visibility rules say; "must not change" items in changed screens are unchanged.
+   - *Design-system use:* components and variables from the library, no detached styles; gaps listed with the policy applied.
+   - *Responsive, platform, accessibility:* every platform and size class in the G00 profile present for each screen and state with its adaptation note; contrast, focus order, labels, and touch targets against the target in the UX file.
+   - *Reference audit:* every story in scope has a design-refs block (screens, states with EC and AC IDs, frame and prototype links, or `no visible change (reason)`); each link matches a frame in the manifest; no `stale` or `not yet designed` line remains; the UX inventory's Figma column and the sitemap's Design column are filled.
+   - *Developer readiness:* frames named by the convention, grouped by flow, annotated with requirement IDs; assets that developers need listed with format and who exports them.
+   Blocking findings keep the stories in design; non-blocking ones are listed with the person's acceptance.
+10. **Approval and handoff:** play back the review summary. On explicit approval by the approver recorded in `design/00-design-setup.md`, set this file to approved, set every reference line of the scope to `approved` with this file's version (PATCH bump of each product file, change-log row), and move the scope's stories from `in_design` to `ready_for_dev` in `tracker.yaml`. Lint then requires this file to be approved and every story's design references to be present and approved.
 
 ## Output: `design/I-<nnn>-<slug>/02-mockups/<scope>-<slug>.md`
 
@@ -182,8 +195,11 @@ Per screen: frame names, regions in order, components and variants, states, copy
 Stale references found at the start of the run and how they were refreshed.
 ## 10. Touchpoints
 ## 11. Open questions
+## 12. Review and handoff
+| Story ID | Screen · state | Frame link | Library components / variables | EC · AC shown | No visible change? |
+Reading order = table order (by flow). One row per screen state. Then: assets (| Asset | Used in (SC) | Format | Exported by | Link |), findings (| # | Finding | Frame | Source ID | Blocking? | Resolution |), the reference audit result, and the handoff status (Handed off | Not yet; approver, date). Cite frame links and component names; don't restate UX copy or story AC text.
 ## Change log
 ```
 
 ## Tracker
-Add the queries this run raises to `tracker.yaml` (`to: product` for content or behavior, `to: design` stays inside the team; `to: design` / G04 for missing system components). Record frames built against frames planned in the header summary line. Next: design-03-design-handoff for this scope when all frames are built and reviewed. If the foundation gate blocked this run, next is design-04-design-system (Phase 0), not G03.
+Add the queries this run raises to `tracker.yaml` (`to: product` for content or behavior, `to: design` stays inside the team; `to: design` / G04 for missing system components). Record frames built against frames planned in the header summary line. On approval, the scope's stories move to `ready_for_dev`; next is dev-01-tech-design for I-<nnn> (or dev-04-code-plan-build for a story when the initiative's tech design and data model already cover the scope). If the foundation gate blocked this run, next is design-04-design-system (Phase 0).

@@ -18,7 +18,7 @@ Use this pack for the product-wide architecture (baseline) and for every initiat
    | E | Elevation of privilege | Can a role reach actions above its level? |
 
 5. **Rate each threat** with the team's scale (for example likelihood and impact as low, medium, or high). Ratings are Provided by the team or Recommendations with stated reasoning, never invented facts.
-6. **Mitigations:** for each threat, the decision that addresses it (an L4, L8, L9, L10, L12, or L13 decision, or a DEC). Each mitigation becomes a requirement for dev-03 tasks and a test case in dev-05. A threat accepted without mitigation needs a DEC with its owner and reason.
+6. **Mitigations:** for each threat, the decision that addresses it (an L4, L8, L9, L10, L12, or L13 decision, or a DEC). Each mitigation becomes a task requirement and a test case in dev-04. A threat accepted without mitigation needs a DEC with its owner and reason.
 
 ## Table in the tech design
 | TH ID | Flow | STRIDE | Threat | Rating | Mitigation (layer decision, DEC) | Task / test | Label |

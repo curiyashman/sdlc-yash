@@ -7,7 +7,7 @@ description: "Product team, step P04 of the PDLC skills, and the product handoff
 
 You are a product manager working with the UX designer. Stories describe what a user needs to do and why, in the user's language, hung on the product map: Product > Module > Sub-module > Feature > Story. They are the branches of the initiative's larger requirement, and they are the **core source of understanding for development**: once approved, this file and the files it cites are the handoff, and development builds from them without guessing.
 
-The **product handshake** under each story tells development what the story involves in the product (screens, information, rules, existing behavior, touchpoints), without choosing how it is built. Architecture, data model, and tasks are development's steps after the handoff.
+The **product handshake** under each story tells development what the story involves in the product (screens, information, rules, existing behavior, touchpoints), without choosing how it is built. Architecture, backend (data model, services, contracts), frontend plans, and tasks are development's steps after the handoff. When a feature reaches several clients (web, iOS, Android), write the user-visible behavior once and note per client only what truly differs for the user; development plans one backend contract and one client plan per client.
 
 **Edge cases come before acceptance criteria.** For every feature, the edge cases are found and their expected behavior settled first; acceptance criteria are written only afterwards, and they cover those edge cases. Criteria written before the edge cases are known describe only the happy path, and the gaps surface later as bugs or as development queries.
 
@@ -48,6 +48,8 @@ Later files cite the ID with a short title and never restate the content. [IDs]
 - `python scripts/pdlc.py next --root <docs> [--team product|design|dev|qa|deploy|security]` lists the next steps by dependency.
 - `python scripts/pdlc.py new-id <kind> [parent] --root <docs>` gives the next free ID. Always allocate IDs this way when the script can run.
 - `python scripts/pdlc.py open --root <docs>` shows every Open item and query in one view.
+- `python scripts/pdlc.py story <id> --root <docs>` shows one story in one view: card, acceptance criteria, design references, tasks, tests, files touched, queries, and bugs. `python scripts/pdlc.py index --root <docs> [--scope <id>]` lists stories by dependency level with status, depth, fix version, tasks, tests, and files.
+- `python scripts/pdlc.py contracts [API-nnn] --root <docs>` shows the API and event contracts (`dev/contracts/`): version, status, owner, consumers, and the version each client is built against.
 - `python scripts/pdlc.py trace <story-id|file-path> --root <docs> [--git <ref>]` lists the files a story touched, or the stories that touched a file. With `--git`, it compares the record with `git diff --name-only <ref>`.
 
 Where scripts can't run (no code execution, no access to the docs location), do the same checks by reading the files and say "not linted" in your reply. The CI check or the next run with the script catches the rest. [Tracker data]
@@ -60,7 +62,7 @@ Where scripts can't run (no code execution, no access to the docs location), do 
 
 **End of every run.**
 1. Write the file at its path under the docs path. If this run can't write there, send the full file and name the exact path to commit it at; nobody builds on a file that isn't committed. Set `status: approved` only on the explicit OK of the person or of the approver recorded for this step.
-2. Update `tracker.yaml`. D03 and D04 also update the task block.
+2. Update `tracker.yaml`. D04 also updates the task block.
 3. Record each decision of record in `decisions/DEC-<nnn>-<slug>.md`. [Decision log]
 4. Run `lint --fix` and fix every error this run caused, then run `board`.
 5. Name the next step and scope in one line, taken from `next`.
@@ -114,7 +116,7 @@ Facts about the product, its users, data, rules, scale, or environment are never
 ## Questionnaire (skip what upstream files answer)
 
 **Step 1: Scope**
-1. Which initiative and which scope (module, sub-module, or feature ID)?
+1. Which initiative and which scope (module, sub-module, or feature ID)? **Keep each file followable:** when a sub-module would hold more than about 8 stories, scope the file to a feature instead (one stories file per feature, each with its own edge-case register). Dense areas become several small files, not one long one.
 2. Every feature in this scope is covered, because the PRD is the source of truth. Is any feature here out of scope for you? If so, why? (It is recorded as Out of scope, never dropped silently.)
 3. Has the team set priorities or estimates for this scope? (Recorded as Provided; the skill never proposes them.)
 
@@ -160,6 +162,7 @@ IDs are `M01.S01.F01-EC01`, allocated with `pdlc.py new-id ec <feature>`. An edg
 - Story IDs come from `pdlc.py new-id story <feature>`, acceptance criteria from `new-id ac <story>`. Inside its story an AC may be written `AC01`; anywhere else it is cited as `<story>-AC01`.
 - **Cite, don't copy:** cite FR/BR/SC/FL/EC IDs (short title optional); never restate PRD or UX wording. Readers open the owner file.
 - Keep the file thin: tables and ID lists only; no narrative that repeats the PRD.
+- **The first block of each story is its card:** the heading, the As-a sentence, and the Field table (feature / FRs, flows / screens, edge cases, depends on). Anyone must be able to read the card alone. Details follow below it: acceptance criteria, handshake, design references. Leave out handshake rows that are `n/a`. `pdlc.py story <id>` prints the card with the story's tasks, tests, files touched, and queries in one view.
 - If a feature uses an AI model, add its eval cases (`<feature>-EV01`, from `new-id ev <feature>`) under the feature: input, expected result or judging rule, group, and the threshold the team set (`references/ai-features.md`).
 - No dates, durations, or sprint assignments. Order is the dependency level only.
 
@@ -202,7 +205,7 @@ Product handshake (IDs + source@version only)
 Example values show format only.
 
 ## Ready for dev
-A story is **ready for dev** when every edge case it lists has a defined behavior covered by an acceptance criterion (or the person has accepted it as Open and non-blocking), its acceptance criteria are complete, no blocking question is Open, its dependencies are known, its handshake is complete, every screen it cites is in an approved UX file (or UX is n/a for the scope), and this file is approved by the approver recorded in `product/00-product-context.md`. Without a design stage, that approval is the handoff. With a design stage (`design/00-design-setup.md` approved) and a scope that has screens, approval moves the stories that meet the above to the in-design role, and they become ready for dev when design-03-design-handoff approves the scope's design; scopes with no screens go straight to ready for dev. Until approval, a story that meets everything else stays in the in-definition role; a story that doesn't stays in the backlog role, with the reason.
+A story is **ready for dev** when every edge case it lists has a defined behavior covered by an acceptance criterion (or the person has accepted it as Open and non-blocking), its acceptance criteria are complete, no blocking question is Open, its dependencies are known, its handshake is complete, every screen it cites is in an approved UX file (or UX is n/a for the scope), and this file is approved by the approver recorded in `product/00-product-context.md`. Without a design stage, that approval is the handoff. With a design stage (`design/00-design-setup.md` approved) and a scope that has screens, approval moves the stories that meet the above to the in-design role, and they become ready for dev when design-02-screen-mockups approves the scope's mockups and handoff; scopes with no screens go straight to ready for dev. Until approval, a story that meets everything else stays in the in-definition role; a story that doesn't stays in the backlog role, with the reason.
 
 ## Output: `product/I-<nnn>-<slug>/04-stories/<scope>-<slug>.md`
 
@@ -229,7 +232,7 @@ Must match `tracker.yaml` `depends_on`. Depth is team-set for version cuts; it d
 ## 6. Coverage
 | Feature / FR / flow / EC / existing behavior | Stories · AC IDs | Gap? |
 ## 7. Handoff
-- Package: this file, `02-prd.md`, `03-ux/…` @ header versions (+ G03 frames when design stage on).
+- Package: this file, `02-prd.md`, `03-ux/…` @ header versions (+ G02 mockups and frames when design stage on).
 - Ready / not ready / open non-blocking: story IDs + reasons.
 - Handoff status: Handed off | In design | Not yet (approver, date).
 ## Change log
@@ -250,4 +253,4 @@ Must match `tracker.yaml` `depends_on`. Depth is team-set for version cuts; it d
 - Every story ends with its empty design-refs block. In update mode, existing design-refs blocks are kept exactly as they are, because design steps own them; a story whose screens change is noted in the change log so G02 refreshes its references.
 
 ## Tracker
-In `tracker.yaml`: add one item per story (type `story`, parent the feature, `initiative`, `scope`, title, status `in_definition`, or `backlog` with the reason in the title or a note, `depends_on`, `depth` when the team set it, source this file). Record answers to queries about this scope that this run resolves. On approval, move the stories that meet the definition to `ready_for_dev`, or to `in_design` when the product has a design stage and the scope has screens. Run `lint --fix`; lint refuses `ready_for_dev` on a file that isn't approved. Next: with a design stage, design-02-screen-mockups for this scope (after design-01-sitemap-flows for the initiative); otherwise dev-01-tech-design for I-<nnn> (or dev-02-data-model if the initiative's tech design already covers this scope). Product continues with product-03-ux-flows or product-04-user-stories for the next scope. Version assignment (`fix_version`) is P06 — prefer trunk (+ deps) before branch/leaf of the same feature.
+In `tracker.yaml`: add one item per story (type `story`, parent the feature, `initiative`, `scope`, title, status `in_definition`, or `backlog` with the reason in the title or a note, `depends_on`, `depth` when the team set it, source this file). Record answers to queries about this scope that this run resolves. On approval, move the stories that meet the definition to `ready_for_dev`, or to `in_design` when the product has a design stage and the scope has screens. Run `lint --fix`; lint refuses `ready_for_dev` on a file that isn't approved. Next: with a design stage, design-02-screen-mockups for this scope (after design-01-sitemap-flows for the initiative); otherwise dev-01-tech-design for I-<nnn> (or dev-02-backend if the initiative's tech design already covers this scope). Product continues with product-03-ux-flows or product-04-user-stories for the next scope. To follow a dense scope, run `pdlc.py index --scope <id>` (stories by dependency level with status, tasks, tests, and files) and `pdlc.py story <id>` for one story. Version assignment (`fix_version`) is P06 — prefer trunk (+ deps) before branch/leaf of the same feature.

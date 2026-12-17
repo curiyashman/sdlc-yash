@@ -9,9 +9,15 @@ Commands (run from anywhere; --root is the product's docs path, default docs/pdl
   board                        regenerate tracker.md from tracker.yaml and the file headers.
   next     [--team product|design|dev|qa|deploy|security]   the next steps and scopes, by dependency.
   new-id   KIND [PARENT]       the next free ID (initiative, module, sub-module, feature, story,
-                               task, subtask, fr, br, nfr, ec, ac, ev, sc, fl, tc, bug, query,
+                               task, subtask, fr, br, nfr, ec, ac, ev, sc, fl, tc, api, evt, bug, query,
                                cr, dec, hf, td, upg, spk, chr).
   open                         every Open item and query in one view.
+  story    ID                  one story in one view: card, acceptance criteria, design references,
+                               tasks, tests, files touched, queries, and bugs.
+  index    [--scope ID]        stories of a scope (or all) by dependency level, with status, depth,
+                               fix version, tasks, tests, and files.
+  contracts [ID]               the API and event contracts (dev/contracts/): version, status, owner,
+                               consumers, and which client is built against which version.
   trace    TARGET [--git REF]  files touched by a story (or bug, maintenance item), or the stories
                                that touched a file path. --git compares a story's files with
                                `git diff --name-only REF` (for example main...HEAD).
@@ -27,7 +33,7 @@ import subprocess
 import sys
 from datetime import date
 
-VERSION = "1.1.0"
+VERSION = "2.0.0"
 
 ROLES = ["backlog", "in_definition", "in_design", "ready_for_dev", "in_progress",
          "in_review", "in_qa", "done", "released", "blocked", "removed"]
@@ -63,6 +69,7 @@ PARENT_TYPE = {"sub-module": "module", "feature": "sub-module", "story": "featur
 MAINT_TYPES = {"hotfix", "tech_debt", "upgrade", "spike", "chore"}
 ITEM_TYPES = set(ID_RE) - {"query", "cr", "dec", "task", "subtask"}
 
+CONTRACT_ID = rf"(?:API|EVT)-{H3}"
 SCOPE = rf"M{H2}(?:\.S{H2}(?:\.F{H2})?)?"
 FEAT = rf"M{H2}\.S{H2}\.F{H2}"
 STORY = rf"{FEAT}-US{H2}"
@@ -76,14 +83,15 @@ CITE = {
     "SC": (rf"\b{SCOPE}-SC{H2}\b", lambda p: "/03-ux/" in p),
     "FL": (rf"\b{SCOPE}-FL{H2}\b", lambda p: "/03-ux/" in p),
     "TC": (rf"\b{STORY}-TC{H2}\b",
-           lambda p: "/05-qa/" in p or "/01-test-plan/" in p or p.startswith("qa/")
+           lambda p: "/04-build/" in p or "/01-test-plan/" in p or p.startswith("qa/")
            or p.startswith("dev/releases/")),
     "NFR": (rf"\bI-{H3}-NFR{H2}\b", lambda p: p.endswith("/02-prd.md")),
     "EV": (rf"\b{FEAT}-EV{H2}\b", lambda p: "/04-stories/" in p),
+    "API": (rf"\b{CONTRACT_ID}\b", lambda p: p.startswith("dev/contracts/")),
 }
 STEP_ORDER = [
-    "P00", "P01", "P02", "P03", "P04", "P05", "P06", "P07",
-    "G00", "G01", "G02", "G03", "G04",
+    "P00", "P02", "P03", "P04", "P05", "P06", "P07",
+    "G00", "G01", "G02", "G04",
     "D00", "D01", "D02", "D03", "D04", "D05", "D06", "D07",
     "Q00", "Q01", "Q02", "Q03", "Q04",
     "O00", "O01", "O02", "O03", "O04", "O05",
@@ -92,14 +100,13 @@ STEP_ORDER = [
 ]
 REQUIRED_KEYS = ["pdlc_step", "scope", "doc_version", "status", "depends_on", "updated"]
 SKILL = {
-    "P00": "product-00-product-context", "P01": "product-01-feature-brainstorm",
+    "P00": "product-00-product-context",
     "P02": "product-02-prd", "P03": "product-03-ux-flows", "P04": "product-04-user-stories",
     "P05": "product-05-change-request", "P06": "product-06-project-tracker",
     "P07": "product-07-launch", "G00": "design-00-design-setup",
     "G01": "design-01-sitemap-flows", "G02": "design-02-screen-mockups",
-    "G03": "design-03-design-handoff",
     "G04": "design-04-design-system", "D00": "dev-00-dev-setup", "D01": "dev-01-tech-design",
-    "D02": "dev-02-data-model", "D03": "dev-03-build-tasks", "D04": "dev-04-code-plan-build",
+    "D02": "dev-02-backend", "D03": "dev-03-frontend", "D04": "dev-04-code-plan-build",
     "D05": "dev-05-test-qa", "D06": "dev-06-deploy", "D07": "dev-07-maintenance",
     "Q00": "qa-00-qa-setup", "Q01": "qa-01-test-plan", "Q02": "qa-02-test-execution",
     "Q03": "qa-03-release-signoff", "Q04": "qa-04-nonfunctional-testing",
@@ -119,6 +126,8 @@ FILE_ACTIONS = {"add", "modify", "delete"}
 FILE_STATES = {"planned", "done", "unplanned", "dropped"}
 # Item types whose build record must list the files they touched once built (a spike may touch none).
 FILES_REQUIRED_TYPES = {"story", "bug"} | (MAINT_TYPES - {"spike"})
+CONTRACT_STATES = {"draft", "approved", "deprecated"}
+STARTED_ROLES = {"in_progress", "in_review", "in_qa", "done", "released"}
 NEXT_TEAMS = ("product", "design", "dev", "qa", "deploy", "security")
 
 
@@ -339,6 +348,8 @@ class Docs:
         self.tracker_path = os.path.join(self.root, "tracker.yaml")
         self.tasks = []      # task dicts with "_file"
         self.filerecs = []   # pdlc-files entries with "_file" and "_scope"
+        self.contracts = []  # pdlc-contracts entries in dev/contracts/, with "_file"
+        self.uses = []       # pdlc-uses entries in 03-frontend files, with "_file" and "_scope"
         self.load()
 
     def load(self):
@@ -360,7 +371,11 @@ class Docs:
                         fm = {"_error": str(e)}
                     body = text[m.end():]
                 self.files[rel] = {"fm": fm, "body": body, "text": text}
-                if "/03-tasks/" in "/" + rel:
+                if rel.startswith("dev/contracts/"):
+                    self._blocks("pdlc-contracts", body, rel, "", self.contracts)
+                if "/03-frontend/" in "/" + rel:
+                    self._blocks("pdlc-uses", body, rel, str((fm or {}).get("scope") or ""), self.uses)
+                if "/04-build/" in "/" + rel:
                     for blk in re.findall(r"```ya?ml pdlc-tasks\s*\n(.*?)```", body, re.S):
                         try:
                             data = yload(blk) or []
@@ -371,7 +386,6 @@ class Docs:
                             if isinstance(t, dict):
                                 t["_file"] = rel
                                 self.tasks.append(t)
-                if "/04-build/" in "/" + rel:
                     scope = str((fm or {}).get("scope") or "")
                     if not scope:
                         m2 = re.match(rf"({STORY}|BUG-{H3}|HF-{H3}|TD-{H3}|UPG-{H3}|SPK-{H3}|CHR-{H3})", fn)
@@ -394,6 +408,20 @@ class Docs:
             if not isinstance(self.tracker.get(k), list):
                 self.tracker[k] = self.tracker.get(k) or []
         self.tracker.setdefault("config", {})
+
+    @staticmethod
+    def _blocks(tag, body, rel, scope, out):
+        for blk in re.findall(rf"```ya?ml {tag}\s*\n(.*?)```", body, re.S):
+            try:
+                data = yload(blk) or []
+            except Exception as e:  # noqa
+                out.append({"_file": rel, "_scope": scope, "_error": str(e)})
+                continue
+            for t in data if isinstance(data, list) else []:
+                if isinstance(t, dict):
+                    t["_file"] = rel
+                    t["_scope"] = scope
+                    out.append(t)
 
     # convenience
     @property
@@ -555,8 +583,9 @@ def check_headers(docs, rep):
             rep.err(p, f"status must be draft, approved, or superseded (is '{fm.get('status')}')")
         if not semver(fm.get("doc_version")):
             rep.err(p, f"doc_version must be MAJOR.MINOR.PATCH (is '{fm.get('doc_version')}')")
-        if step in ("P01", "P02", "P03", "P04", "G01", "G02", "G03", "D01", "D02", "D03") and \
-                not (step == "D01" and p == "dev/architecture.md") and not fm.get("initiative"):
+        if step in ("P02", "P03", "P04", "G01", "G02", "D01", "D02", "D03") and \
+                not (step == "D01" and p == "dev/architecture.md") and \
+                not p.startswith("dev/contracts/") and not fm.get("initiative"):
             rep.err(p, "header is missing 'initiative'")
         if "Change log" not in d["body"]:
             rep.warn(p, "no Change log section")
@@ -775,10 +804,10 @@ def check_tracker_rules(docs, rep):
             rep.warn("tracker.yaml", f"{iid}: scope {scope} is not listed under its initiative's scopes")
         _, na = scope_na.get(scope, ("", {}))
         has_ui = "P03" not in na
-        if design and has_ui and "G03" not in na and st in HANDED_OFF_ROLES:
-            p, fm = docs.find("G03", scope=scope)
+        if design and has_ui and "G02" not in na and st in HANDED_OFF_ROLES:
+            p, fm = docs.find("G02", scope=scope)
             if not fm or fm.get("status") != "approved":
-                rep.err("tracker.yaml", f"{iid}: '{st}' but the scope's design handoff (G03) is not approved")
+                rep.err("tracker.yaml", f"{iid}: '{st}' but the scope's mockups and design handoff (G02) are not approved")
             body = (docs.files.get(src) or {}).get("text", "")
             m = re.search(re.escape(iid) + r".*?<!-- design-refs:start -->(.*?)<!-- design-refs:end -->", body, re.S)
             if not m or not m.group(1).strip():
@@ -866,7 +895,7 @@ def check_ears(docs, rep):
 def check_tests(docs, rep):
     """Every test case covers an AC, EC, TH, or EV; build plans keep a read map, reuse map, and budget."""
     for p, d in docs.files.items():
-        if "/05-qa/" in "/" + p or (p.startswith("dev/releases/") and p.endswith("-qa.md")):
+        if "/04-build/" in "/" + p or (p.startswith("dev/releases/") and p.endswith("-qa.md")):
             for line in d["body"].splitlines():
                 m = re.match(rf"^\|\s*\**({STORY}-TC{H2})\**\s*\|(.*)", line.strip())
                 if m and not re.search(rf"{STORY}-AC{H2}|\bAC{H2}\b|{FEAT}-EC{H2}|\bTH{H2}\b|{FEAT}-EV{H2}", m.group(2)):
@@ -878,21 +907,155 @@ def check_tests(docs, rep):
 
 
 def check_gates(docs, rep):
-    """Stories past ready-for-dev need the scope's approved test design (D05) and task file with its specification review (D03)."""
-    scopes = {str(s["id"]): (ini, s.get("na") or {}) for ini, s in docs.scopes()}
+    """Stories past ready-for-dev need an approved build record: tasks, tests designed first, specification review."""
     for i in docs.items:
         if i.get("type") != "story" or i.get("status") not in ("in_progress", "in_review", "in_qa", "done", "released"):
             continue
-        sc = str(i.get("scope", ""))
-        if sc not in scopes:
+        sid = str(i.get("id"))
+        recs = [(p, d) for p, d in sorted(docs.files.items())
+                if "/04-build/" in "/" + p and d["fm"] and str(d["fm"].get("scope")) == sid
+                and str(d["fm"].get("pdlc_step")) == "D04"]
+        if not recs or recs[0][1]["fm"].get("status") != "approved":
+            rep.err("tracker.yaml", f"{sid}: '{i.get('status')}' but its build record (tasks, tests, specification "
+                                    "review; dev-04) is not approved")
             continue
-        ini, na = scopes[sc]
-        for step, what in (("D05", "test design (dev-05)"), ("D03", "task file with its specification review (dev-03)")):
-            if step in na:
-                continue
-            _, fm = docs.find(step, ini, sc)
-            if not fm or fm.get("status") != "approved":
-                rep.err("tracker.yaml", f"{i.get('id')}: '{i.get('status')}' but the scope's {what} is not approved")
+        p, d = recs[0]
+        if not tasks_of(docs, sid):
+            rep.err(p, f"{sid}: the build record has no tasks (a pdlc-tasks block)")
+        if not tests_of(docs, sid):
+            rep.err(p, f"{sid}: the build record has no test cases")
+        if "specification review" not in d["body"].lower():
+            rep.err(p, f"{sid}: the build record has no specification review")
+
+
+def depends_on_path(idx, start, target):
+    """True when item `start` depends on `target`, directly or through other items."""
+    seen, stack = set(), [start]
+    while stack:
+        n = stack.pop()
+        for d in (idx.get(n) or {}).get("depends_on") or []:
+            d = str(d)
+            if d == target:
+                return True
+            if d not in seen:
+                seen.add(d)
+                stack.append(d)
+    return False
+
+
+def contract_index(docs):
+    out = {}
+    for c in docs.contracts:
+        if "_error" not in c and re.fullmatch(CONTRACT_ID, str(c.get("id") or "")):
+            out.setdefault(str(c["id"]), c)
+    return out
+
+
+def contract_users(docs, cid):
+    """pdlc-uses entries that cite a contract."""
+    return [u for u in docs.uses if "_error" not in u and str(u.get("contract") or "") == cid]
+
+
+def _whole(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 1
+
+
+def check_contracts(docs, rep):
+    """One registry of API and event contracts (dev/contracts/), cited by every client's frontend plan."""
+    idx = docs.item_index()
+    seen = {}
+    for c in docs.contracts:
+        where = c["_file"]
+        if "_error" in c:
+            rep.err(where, f"pdlc-contracts block is not valid YAML: {c['_error']}")
+            continue
+        cid = str(c.get("id") or "")
+        if not re.fullmatch(CONTRACT_ID, cid):
+            rep.err(where, f"contract id '{cid}' must look like API-012 or EVT-003")
+            continue
+        if cid in seen:
+            rep.err(where, f"{cid} is defined twice (also in {seen[cid]['_file']})")
+            continue
+        seen[cid] = c
+        if not c.get("title"):
+            rep.err(where, f"{cid} has no title")
+        if not _whole(c.get("version")):
+            rep.err(where, f"{cid}: version must be a whole number from 1")
+        status = str(c.get("status") or "")
+        if status not in CONTRACT_STATES:
+            rep.err(where, f"{cid}: status must be one of {', '.join(sorted(CONTRACT_STATES))}")
+        owner = str(c.get("owner") or "")
+        if owner not in idx:
+            rep.err(where, f"{cid}: owner '{owner}' is not in the tracker (the story or scope that builds it)")
+        cons = c.get("consumers")
+        if status != "deprecated" and not (isinstance(cons, list) and cons):
+            rep.err(where, f"{cid}: list the consumers (web, ios, android, admin, partner, ...)")
+    for cid, c in seen.items():
+        if str(c.get("status")) == "deprecated":
+            rb = str(c.get("replaced_by") or "")
+            if not rb:
+                rep.warn(c["_file"], f"{cid} is deprecated with no replaced_by")
+            elif rb not in seen:
+                rep.err(c["_file"], f"{cid}: replaced_by {rb} is not a contract")
+    for u in docs.uses:
+        where = u["_file"]
+        if "_error" in u:
+            rep.err(where, f"pdlc-uses block is not valid YAML: {u['_error']}")
+            continue
+        if "none" in u:
+            if not str(u.get("none") or "").strip():
+                rep.err(where, "'none' needs the reason this scope calls no API")
+            continue
+        cid = str(u.get("contract") or "")
+        c = seen.get(cid)
+        if not c:
+            rep.err(where, f"uses {cid or '(no id)'}, which is not in dev/contracts/")
+            continue
+        client = str(u.get("client") or "")
+        if not client:
+            rep.err(where, f"{cid}: name the client (web, ios, ...)")
+        elif c.get("consumers") and client not in [str(x) for x in c.get("consumers")]:
+            rep.warn(where, f"{cid}: client '{client}' is not in the contract's consumers; add it to the registry")
+        stories = [str(x) for x in u.get("stories") or []]
+        for sid in stories:
+            if sid not in idx:
+                rep.err(where, f"{cid}: story {sid} is not in the tracker")
+        ver = u.get("version")
+        if not _whole(ver):
+            rep.err(where, f"{cid}: say which contract version the client is built against")
+        elif _whole(c.get("version")) and ver > c["version"]:
+            rep.err(where, f"{cid}: built against v{ver}, but the registry is at v{c['version']}")
+        elif _whole(c.get("version")) and ver < c["version"]:
+            rep.warn(where, f"{cid}: {client} is built against v{ver}, the contract is now v{c['version']}; "
+                            f"re-check stories {', '.join(stories) or '(none listed)'}")
+        status = str(c.get("status"))
+        started = [sid for sid in stories if (idx.get(sid) or {}).get("status") in STARTED_ROLES]
+        if status == "draft" and started:
+            rep.err(where, f"{cid} is still a draft but {', '.join(started)} is already started; "
+                           "approve the contract first (a client may build against mocks once it is approved)")
+        if status == "deprecated":
+            rep.warn(where, f"{cid} is deprecated" + (f"; move {client} to {c.get('replaced_by')}"
+                                                     if c.get("replaced_by") else ""))
+        owner = str(c.get("owner") or "")
+        for sid in stories:
+            if owner and owner in idx and owner != sid and idx[owner].get("type") == "story" and sid in idx \
+                    and not depends_on_path(idx, sid, owner):
+                rep.warn(where, f"{sid} uses {cid}, built by {owner}, but does not depend on it; "
+                                "add depends_on so the build order follows the contract")
+    for p, d in sorted(docs.files.items()):
+        fm = d["fm"] or {}
+        if "/03-frontend/" in "/" + p and str(fm.get("pdlc_step")) == "D03":
+            mine = [u for u in docs.uses if u["_file"] == p]
+            if not mine:
+                msg = "cites no contract; add a pdlc-uses block, or 'none: <reason>' when the scope calls no API"
+                (rep.err if fm.get("status") == "approved" else rep.warn)(p, msg)
+    for cid, c in seen.items():
+        if str(c.get("status")) != "approved":
+            continue
+        have = {str(u.get("client")) for u in contract_users(docs, cid)}
+        for cl in c.get("consumers") or []:
+            if str(cl) not in have:
+                rep.warn(c["_file"], f"{cid}: consumer '{cl}' has no frontend plan citing it yet")
 
 
 def check_files(docs, rep):
@@ -997,6 +1160,7 @@ def run_lint(docs, fix=False):
     check_tests(docs, rep)
     check_gates(docs, rep)
     check_files(docs, rep)
+    check_contracts(docs, rep)
     if fix and changed and not save_levels(docs, changed):
         rep.err("tracker.yaml", "could not write dependency levels in place; set them by hand: " +
                 ", ".join(f"{k}={v}" for k, v in changed.items()))
@@ -1148,8 +1312,7 @@ def compute_next(docs, team=None):
             continue
         iid = str(ini.get("id"))
         if not exists("P02", iid):
-            P.append(("product-02-prd" if exists("P01", iid) else "product-01-feature-brainstorm", iid,
-                      "brainstorm done, PRD missing" if exists("P01", iid) else "new initiative"))
+            P.append(("product-02-prd", iid, "new initiative: intake and PRD"))
             continue
         if not ok("P02", iid):
             P.append(("product-02-prd", iid, "PRD not approved"))
@@ -1178,9 +1341,7 @@ def compute_next(docs, team=None):
                 if docs.design_foundation_gate_required() and not docs.design_foundation_ready():
                     pass  # G04 foundation already queued above
                 elif not ok("G02", iid, sid):
-                    G.append(("design-02-screen-mockups", tag, "stories in design"))
-                elif not ok("G03", iid, sid):
-                    G.append(("design-03-design-handoff", tag, "mockups done, handoff not approved"))
+                    G.append(("design-02-screen-mockups", tag, "stories in design: mockups, review, and handoff"))
             if any(x.get("status") in HANDED_OFF_ROLES for x in st):
                 handed.append((s, lv))
         if handed and not exists("D01", iid, iid):
@@ -1190,16 +1351,10 @@ def compute_next(docs, team=None):
             sid, na = str(s["id"]), s.get("na") or {}
             tag = f"{iid} / {sid} (level {lv})"
             if "D02" not in na and not ok("D02", iid, sid):
-                D.append(("dev-02-data-model", tag, "handed off, no approved data model"))
+                D.append(("dev-02-backend", tag, "handed off, no approved backend plan (data model, services, contracts)"))
                 continue
-            if "D05" not in na and not exists("D05", iid, sid):
-                D.append(("dev-05-test-qa", tag, "test design first: no test cases yet"))
-                continue
-            if "D05" not in na and not ok("D05", iid, sid):
-                D.append(("dev-05-test-qa", tag, "test design not approved"))
-                continue
-            if not ok("D03", iid, sid):
-                D.append(("dev-03-build-tasks", tag, "tasks and specification review not approved"))
+            if "P03" not in na and "D03" not in na and not ok("D03", iid, sid):
+                D.append(("dev-03-frontend", tag, "handed off, no approved frontend plan (screens, state, contracts used)"))
                 continue
             ready = [x for x in stories_of(docs, sid) if x.get("status") == "ready_for_dev" and
                      all((docs.item_index().get(str(d)) or {}).get("status") in DONE_ROLES
@@ -1327,14 +1482,15 @@ def render_board(docs):
     o.append("")
     # 2 initiative board
     o.append("## 2. Initiative board")
-    o.append("| Initiative / scope | Level | P01 | P02 | G01 | D01 | P03 | P04 | G02 | G03 | Handoff | D02 | D03 | D04 | D05 | Released in |")
-    o.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    o.append("| Initiative / scope | Level | P02 | G01 | D01 | P03 | P04 | G02 | Handoff | D02 | D03 | Built | Tests | Released in |")
+    o.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for ini in docs.tracker["initiatives"]:
         if not isinstance(ini, dict):
             continue
         iid = str(ini.get("id"))
-        o.append(f"| **{iid} {ini.get('title', '')}** | | {cell(docs, stale, 'P01', iid)} | {cell(docs, stale, 'P02', iid)} | "
-                 f"{cell(docs, stale, 'G01', iid) if docs.design_stage() else 'n/a'} | {cell(docs, stale, 'D01', iid, iid)} | | | | | | | | | | |")
+        o.append(f"| **{iid} {ini.get('title', '')}** | | {cell(docs, stale, 'P02', iid)} | "
+                 f"{cell(docs, stale, 'G01', iid) if docs.design_stage() else 'n/a'} | "
+                 f"{cell(docs, stale, 'D01', iid, iid)} | | | | | | | | | |")
         for s in ini.get("scopes") or []:
             sid, na = str(s.get("id")), s.get("na") or {}
             st = stories_of(docs, sid)
@@ -1345,14 +1501,13 @@ def render_board(docs):
                 hand = "in design"
             else:
                 hand = "–"
-            qa_p, qa = docs.find("D05", iid, sid)
-            qa_cell = (str(qa.get("result")) if qa and qa.get("result") else cell(docs, stale, "D05", iid, sid, na))
+            tcs = [t for x in st for t in tests_of(docs, str(x.get("id")))]
+            tests = f"{sum(1 for t in tcs if t[1].lower() == 'pass')}/{len(tcs)} pass" if tcs else "–"
             rel = sorted({str(x.get("fix_version")) for x in st if x.get("status") == "released" and x.get("fix_version")})
             g = (lambda step: cell(docs, stale, step, iid, sid, na)) if docs.design_stage() else (lambda step: "n/a")
-            o.append(f"| {sid} | {scope_level(docs, sid, level)} | | | | | {cell(docs, stale, 'P03', iid, sid, na)} | "
-                     f"{cell(docs, stale, 'P04', iid, sid, na)} | {g('G02')} | {g('G03')} | {hand} | "
-                     f"{cell(docs, stale, 'D02', iid, sid, na)} | {cell(docs, stale, 'D03', iid, sid, na)} | "
-                     f"{built}/{len(st)} built | {qa_cell} | {', '.join(rel) or '–'} |")
+            o.append(f"| {sid} | {scope_level(docs, sid, level)} | | | | {cell(docs, stale, 'P03', iid, sid, na)} | "
+                     f"{cell(docs, stale, 'P04', iid, sid, na)} | {g('G02')} | {hand} | "
+                     f"{cell(docs, stale, 'D02', iid, sid, na)} | {cell(docs, stale, 'D03', iid, sid, na)} | {built}/{len(st)} built | {tests} | {', '.join(rel) or '–'} |")
     o.append("")
     o.append("## 3. What next\n")
     o.append(render_next(compute_next(docs)))
@@ -1403,7 +1558,202 @@ def render_board(docs):
     for c in docs.tracker.get("change_requests") or []:
         o.append(f"| {c.get('id')} | {c.get('title', '')} | {c.get('initiative', '')} | {c.get('status')} | {c.get('file') or '–'} |")
     o.append("")
+    o.append("## 10. Stories by scope\n")
+    for ini, sc in docs.scopes():
+        o.append(f"### {sc.get('id')} {sc.get('title', '')}".rstrip() + "\n")
+        o.append(render_index(docs, str(sc.get("id")), heading=False))
+        o.append("")
+    o.append("## 11. Contracts\n")
+    o.append(render_contracts(docs))
+    o.append("")
     return "\n".join(o)
+
+# ---------------------------------------------------------------- story view and index
+
+RESULT_WORDS = ("pass", "fail", "not run", "blocked", "skipped")
+
+
+def story_section(docs, sid):
+    """Return (path, text) of the story's section in a 04-stories file, or (None, '')."""
+    pat = re.compile(rf"^###\s+{re.escape(sid)}(?![\w.-]).*$", re.M)
+    for p, d in sorted(docs.files.items()):
+        if "/04-stories/" not in "/" + p:
+            continue
+        m = pat.search(d["body"])
+        if not m:
+            continue
+        end = re.search(r"^#{1,3}\s", d["body"][m.end():], re.M)
+        text = d["body"][m.start(): m.end() + (end.start() if end else len(d["body"]) - m.end())]
+        return p, text.strip()
+    return None, ""
+
+
+def tests_of(docs, sid):
+    """TC rows for a story: [(tc id, result, covers text, file)], the last file in path order wins."""
+    rows = {}
+    for p, d in sorted(docs.files.items()):
+        if not ("/04-build/" in "/" + p or "/01-test-plan/" in "/" + p or "/02-results/" in "/" + p or p.startswith("qa/")):
+            continue
+        for line in d["body"].splitlines():
+            if not line.startswith("|"):
+                continue
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not cells or not re.fullmatch(rf"{re.escape(sid)}-TC{H2}", cells[0]):
+                continue
+            res = next((c for c in cells[1:] if c.lower().split(" ")[0] in ("pass", "fail", "blocked", "skipped")
+                        or c.lower().startswith("not run")), "")
+            rows[cells[0]] = (cells[0], res or "–", cells[1] if len(cells) > 1 else "", p)
+    return [rows[k] for k in sorted(rows)]
+
+
+def files_of(docs, sid):
+    return [r for r in docs.filerecs if r.get("_scope") == sid and "_error" not in r]
+
+
+def tasks_of(docs, sid):
+    return [t for t in docs.tasks if str(t.get("id", "")).startswith(sid + "-T") and "-ST" not in str(t.get("id"))]
+
+
+def render_contracts(docs, cid=None):
+    cons = contract_index(docs)
+    if cid:
+        cons = {k: v for k, v in cons.items() if k == cid}
+        if not cons:
+            return f"No contract {cid} in dev/contracts/."
+    if not cons:
+        return "No contracts yet (dev/contracts/)."
+    o = ["| ID | Title | Version | Status | Owner | Consumers | Built against |", "|---|---|---|---|---|---|---|"]
+    for k, c in sorted(cons.items()):
+        built = []
+        for u in contract_users(docs, k):
+            v = u.get("version")
+            mark = "" if v == c.get("version") else " (stale)"
+            built.append(f"{u.get('client')} v{v}{mark}")
+        o.append(f"| {k} | {c.get('title', '')} | {c.get('version', '')} | {c.get('status', '')} | "
+                 f"{c.get('owner', '')} | {', '.join(map(str, c.get('consumers') or [])) or '–'} | "
+                 f"{', '.join(built) or '–'} |")
+    return "\n".join(o)
+
+
+def story_contracts(docs, sid):
+    """(owned, used) contract rows for one story: owned = [(id, version, status)], used = [(id, client, built, current)]."""
+    cons = contract_index(docs)
+    owned = [(k, c.get("version"), c.get("status")) for k, c in sorted(cons.items()) if str(c.get("owner")) == sid]
+    used = []
+    for u in docs.uses:
+        if "_error" in u or "contract" not in u:
+            continue
+        if sid in [str(x) for x in u.get("stories") or []]:
+            c = cons.get(str(u.get("contract"))) or {}
+            used.append((str(u.get("contract")), str(u.get("client") or ""), u.get("version"), c.get("version")))
+    return owned, used
+
+
+def render_story(docs, sid):
+    idx = docs.item_index()
+    item = idx.get(sid)
+    if not item:
+        return f"No item {sid} in the tracker.", 1
+    level, _ = compute_levels(docs)
+    o = [f"# {sid} {item.get('title', '')}", ""]
+    deps = [f"{d} ({docs.status_name((idx.get(str(d)) or {}).get('status', '?'))})" for d in item.get("depends_on") or []]
+    o.append(f"- Status: {docs.status_name(item.get('status'))} · level {level.get(sid, 0)} · "
+             f"depth {item.get('depth') or '–'} · fix version {item.get('fix_version') or '–'}")
+    o.append(f"- Depends on: {', '.join(deps) or '–'}")
+    blocked_by = [str(i.get("id")) for i in docs.items if sid in [str(x) for x in i.get("depends_on") or []]]
+    o.append(f"- Needed by: {', '.join(blocked_by) or '–'}")
+    src, text = story_section(docs, sid)
+    o.append(f"- Story file: {src or item.get('source') or '–'}")
+    plans = sorted(p for p in docs.files if "/04-build/" in "/" + p and p.rsplit("/", 1)[-1].startswith(sid))
+    o.append(f"- Build record: {', '.join(plans) or '–'}")
+    o.append("")
+    if text:
+        o.append("## Story")
+        o.append(text)
+        o.append("")
+    tk = tasks_of(docs, sid)
+    o.append("## Tasks")
+    if tk:
+        o.append("| Task | Title | Layer | Status | Implements | Tests |")
+        o.append("|---|---|---|---|---|---|")
+        for t in tk:
+            o.append(f"| {t.get('id')} | {t.get('title', '')} | {t.get('layer', '')} | {t.get('status', '')} | "
+                     f"{', '.join(map(str, t.get('implements') or [])) or '–'} | "
+                     f"{', '.join(map(str, t.get('tests') or [])) or '–'} |")
+            for st in t.get("subtasks") or []:
+                if isinstance(st, dict):
+                    o.append(f"| ↳ {st.get('id')} | {st.get('title', '')} | | {st.get('status', '')} | | |")
+    else:
+        o.append("No tasks yet.")
+    o.append("")
+    o.append("## Tests")
+    tc = tests_of(docs, sid)
+    if tc:
+        o.append("| Test case | Covers | Result | File |")
+        o.append("|---|---|---|---|")
+        for t, res, cov, p in tc:
+            o.append(f"| {t} | {cov} | {res} | {p} |")
+    else:
+        o.append("No test cases yet.")
+    o.append("")
+    owned, used = story_contracts(docs, sid)
+    if owned or used:
+        o.append("## Contracts")
+        for k, v, st in owned:
+            o.append(f"- builds {k} (v{v}, {st})")
+        for k, cl, built, cur in used:
+            note = "" if built == cur else f" — contract is now v{cur}"
+            o.append(f"- uses {k} on {cl}, built against v{built}{note}")
+        o.append("")
+    o.append("## Files touched")
+    fr = files_of(docs, sid)
+    if fr:
+        o.append("| State | Path | Layer | Action | Task | Ref |")
+        o.append("|---|---|---|---|---|---|")
+        for r in fr:
+            o.append(f"| {r.get('state') or 'planned'} | {r.get('path')} | {r.get('layer', '')} | {r.get('action', '')} | "
+                     f"{r.get('task', '') or '–'} | {r.get('ref', '') or '–'} |")
+    else:
+        o.append("No files recorded yet.")
+    o.append("")
+    qs = [q for q in docs.tracker.get("queries") or [] if sid in [str(a) for a in q.get("about") or []]]
+    bugs = [i for i in docs.items if i.get("type") == "bug" and str(i.get("parent")) == sid]
+    if qs or bugs:
+        o.append("## Queries and bugs")
+        for q in qs:
+            o.append(f"- {q.get('id')} ({q.get('status')}{', blocking' if q.get('blocking') else ''}): {q.get('question', '')}")
+        for b in bugs:
+            o.append(f"- {b.get('id')} ({docs.status_name(b.get('status'))}): {b.get('title', '')}")
+        o.append("")
+    return "\n".join(o).rstrip() + "\n", 0
+
+
+def render_index(docs, scope=None, heading=True):
+    level, _ = compute_levels(docs)
+    sts = [i for i in docs.items if i.get("type") == "story" and i.get("status") != "removed"
+           and (not scope or str(i.get("id")).startswith(scope) or str(i.get("scope", "")) == scope)]
+    if not sts:
+        return f"No stories{' in ' + scope if scope else ''}."
+    sts.sort(key=lambda i: (level.get(str(i.get("id")), 0), str(i.get("id"))))
+    done = sum(1 for i in sts if i.get("status") in DONE_ROLES)
+    o = []
+    if heading:
+        o.append(f"{scope or 'All stories'}: {len(sts)} stories, {done} done")
+        o.append("")
+    o.append("| Level | Story | Title | Status | Depth | Fix version | Depends on | Tasks | Tests | Files |")
+    o.append("|---|---|---|---|---|---|---|---|---|---|")
+    for i in sts:
+        sid = str(i.get("id"))
+        tk = tasks_of(docs, sid)
+        td = f"{sum(1 for t in tk if t.get('status') in DONE_ROLES)}/{len(tk)}" if tk else "–"
+        tc = tests_of(docs, sid)
+        tp = f"{sum(1 for t in tc if t[1].lower() == 'pass')}/{len(tc)}" if tc else "–"
+        nf = sum(1 for r in files_of(docs, sid) if str(r.get("state") or "planned") != "dropped")
+        o.append(f"| {level.get(sid, 0)} | {sid} | {i.get('title', '')} | {docs.status_name(i.get('status'))} | "
+                 f"{i.get('depth') or '–'} | {i.get('fix_version') or '–'} | "
+                 f"{', '.join(map(str, i.get('depends_on') or [])) or '–'} | {td} | {tp} | {nf or '–'} |")
+    return "\n".join(o)
+
 
 # ---------------------------------------------------------------- trace
 
@@ -1473,6 +1823,7 @@ NEWID = {
     "query": (None, "Q-", 3), "cr": (None, "CR-", 3), "dec": (None, "DEC-", 3),
     "hf": (None, "HF-", 3), "td": (None, "TD-", 3), "upg": (None, "UPG-", 3),
     "spk": (None, "SPK-", 3), "chr": (None, "CHR-", 3),
+    "api": (None, "API-", 3), "evt": (None, "EVT-", 3),
     "sub-module": ("module", ".S", 2), "feature": ("sub-module", ".F", 2),
     "story": ("feature", "-US", 2), "task": ("story", "-T", 2), "subtask": ("task", "-ST", 2),
     "fr": ("feature", "-FR", 2), "br": ("feature", "-BR", 2), "ec": ("feature", "-EC", 2),
@@ -1524,6 +1875,15 @@ def main(argv=None):
         if name == "new-id":
             sp.add_argument("kind")
             sp.add_argument("parent", nargs="?")
+    sp = sub.add_parser("story")
+    sp.add_argument("id", help="a story ID, for example M01.S02.F01-US02")
+    sp.add_argument("--root", help="the product's docs path (default: docs/pdlc)")
+    ip = sub.add_parser("index")
+    ip.add_argument("--scope", help="a module, sub-module, feature, or scope ID; default all stories")
+    ip.add_argument("--root", help="the product's docs path (default: docs/pdlc)")
+    cp = sub.add_parser("contracts")
+    cp.add_argument("id", nargs="?", help="one contract ID, for example API-012; default all")
+    cp.add_argument("--root", help="the product's docs path (default: docs/pdlc)")
     tp = sub.add_parser("trace")
     tp.add_argument("target", help="a story, bug, or maintenance item ID, or a file path (globs allowed)")
     tp.add_argument("--root", help="the product's docs path (default: docs/pdlc)")
@@ -1556,6 +1916,16 @@ def main(argv=None):
         return 0
     if a.cmd == "next":
         print(render_next(compute_next(docs, a.team)))
+        return 0
+    if a.cmd == "story":
+        text, code = render_story(docs, a.id)
+        print(text)
+        return code
+    if a.cmd == "index":
+        print(render_index(docs, a.scope))
+        return 0
+    if a.cmd == "contracts":
+        print(render_contracts(docs, a.id))
         return 0
     if a.cmd == "trace":
         text, code = trace(docs, a.target, a.git, a.repo)

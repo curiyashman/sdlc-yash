@@ -32,7 +32,7 @@ L7  CI/CD & Version Control
 {{CORE}}
 
 ## Upstream files
-`dev/00-dev-setup.md` (environments, conventions, codebase snapshot, agents); `product/00-product-context.md` (platforms, roles, plans, constraints); `dev/architecture.md` (Initiative mode); for an initiative, its handoff package: `product/I-<nnn>-<slug>/02-prd.md`, the `04-stories` files of handed-off scopes, and their `03-ux` files, plus, with a design stage, the scope's `design/.../03-handoff` file and Figma frames (read-only, for screens and states); `tracker.yaml` (handoff status, open queries); `decisions/` (earlier DECs about the same layers).
+`dev/00-dev-setup.md` (environments, conventions, codebase snapshot, agents); `product/00-product-context.md` (platforms, roles, plans, constraints); `dev/architecture.md` (Initiative mode); for an initiative, its handoff package: `product/I-<nnn>-<slug>/02-prd.md`, the `04-stories` files of handed-off scopes, and their `03-ux` files, plus, with a design stage, the scope's `design/.../02-mockups` file (its section 12 maps stories to frames) and Figma frames (read-only, for screens and states); `tracker.yaml` (handoff status, open queries); `decisions/` (earlier DECs about the same layers).
 
 ## Handoff review (Initiative mode, before anything else)
 1. List the scopes of the initiative with their handoff status (from `pdlc.py next --team dev` or `tracker.md`). Work only on handed-off scopes; a scope not handed off is flagged "not handed off" and gets no design.
@@ -124,11 +124,11 @@ Added to dev/architecture.md section 5 on the person's OK.
 | ID | Foundation | Enabler stories | Layers | Needed before |
 Enabler stories are written as "As the developer, I need ... so that ...", with acceptance criteria in technical terms. They are development-owned and never part of the product handoff.
 ## 7. Cross-scope contracts
-Shared API conventions, events, and shared entities between scopes (detailed in D02), including contracts with existing features.
+Shared API conventions, events, and shared entities between scopes (detailed in D02, which owns the contract registry in `dev/contracts/`), including contracts with existing features.
 ## 8. Existing system impact
 Existing code areas (Observed paths), data, APIs, and integrations affected; backward compatibility; technical migration of existing data, consistent with the existing-behavior rules in PRD section 6.
 ## 9. Threat model
-The initiative's data flows and threats, built with `references/threat-model.md` on top of the baseline's model: new assets, new trust boundaries, STRIDE per new or changed flow, mitigations mapped to layer decisions, and threats accepted with a DEC. Each mitigation becomes a task requirement in D03 and a test case in D05.
+The initiative's data flows and threats, built with `references/threat-model.md` on top of the baseline's model: new assets, new trust boundaries, STRIDE per new or changed flow, mitigations mapped to layer decisions, and threats accepted with a DEC. Each mitigation becomes a task requirement and a test case in the story's D04 build record.
 ## 10. Feasibility verdict and hardest problems
 The 3 hardest problems (named specifically, with layer, danger, mitigation).
 Verdict: Green (standard build) / Yellow (needs special infrastructure or an R&D spike) / Red (impractical under the Provided constraints; name the requirement or constraint that would have to change, raise it as a query, and let product decide). Provisional if a deciding fact is Open.
@@ -146,8 +146,8 @@ Level 0 depends on nothing still to be built; each later level depends only on l
 
 | Layer | Cover |
 |---|---|
-| L1 Frontend | Rendering approach, framework, platforms, state handling, how it calls the API |
-| L2 APIs & Backend Logic | Language and framework, API style, where business rules live, jobs and queues, webhooks. Extra list: hidden internal dependencies (workers, cron jobs, webhook receivers the requirements imply), each with the requirement that needs it |
+| L1 Frontend | Every client (web, iOS, Android, admin, partner UI) with its repository, rendering approach, framework, platforms, state handling, how it calls the API (always through contracts in `dev/contracts/`), and how mocks are produced from a contract |
+| L2 APIs & Backend Logic | Language and framework, API style and versioning rule (what is a compatible change, what is breaking), where the contract is also kept as code (OpenAPI, GraphQL schema) while `dev/contracts/` stays the index, where business rules live, jobs and queues, webhooks. Extra list: hidden internal dependencies (workers, cron jobs, webhook receivers the requirements imply), each with the requirement that needs it |
 | L3 Database & Storage | Primary database, file and object storage, search, migrations. Extra list: core entities and relationships the requirements imply (detail comes in D02) |
 | L4 Auth & Permissions | Sign-in methods, session or token strategy, roles or attributes, tenant model |
 | L5 Hosting & Deployment | Where it runs per environment, deployment strategy, rollback |
@@ -174,4 +174,4 @@ A layer may be "Not needed" (baseline) or "No change" (initiative) only when a P
 9. Cite requirements by ID (FR, BR, NFR, US, AC); never restate them.
 
 ## Tracker
-In `tracker.yaml`: add M00 foundations (including each approved design-system phase from `design/04-design-system.md`, raised as a `to: dev` query by design-04) and their enabler stories as items (module, sub-module, feature, story; status `backlog`, or `ready_for_dev` once their acceptance criteria are complete; source this file) and the queries raised. Run `lint --fix`. Next: dev-02-data-model for a level-0 scope in the dependency build plan (often an M00 foundation), or dev-05-test-qa (test design) for a scope with no data change (record `na: {D02: "no data change"}` under the scope), then dev-03-build-tasks.
+In `tracker.yaml`: add M00 foundations (including each approved design-system phase from `design/04-design-system.md`, raised as a `to: dev` query by design-04) and their enabler stories as items (module, sub-module, feature, story; status `backlog`, or `ready_for_dev` once their acceptance criteria are complete; source this file) and the queries raised. Run `lint --fix`. Next: dev-02-backend (then dev-03-frontend) for a level-0 scope in the dependency build plan (often an M00 foundation), or dev-04-code-plan-build for a ready-for-dev story whose scope has no data change (record `na: {D02: "no data change"}` under the scope).

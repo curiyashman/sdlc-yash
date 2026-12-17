@@ -1,6 +1,6 @@
 ---
 name: dev-07-maintenance
-description: "Development team, step D07 of the PDLC skills: the route for work that has no product requirement, namely hotfixes, tech debt, dependency and platform upgrades, spikes, and chores. Records one item in [docs path]/dev/maintenance/: what and why, evidence, affected code repositories and product areas, risk, the guarantee that product behavior doesn't change (or a query to product when it would), the approach, tests, and rollback; adds it to tracker.yaml as HF-, TD-, UPG-, SPK-, or CHR- with dependencies. Then the item is built with dev-04, tested with dev-05, and shipped with dev-06; a spike ends in a decision (DEC). Use for 'hotfix', 'production bug, urgent', 'tech debt', 'upgrade React / Node / the database', 'security patch', 'spike on X', 'investigate whether', 'clean up', 'chore'. Questionnaire first, assumes nothing, one .md file."
+description: "Development team, step D07 of the PDLC skills: the route for work that has no product requirement, namely hotfixes, tech debt, dependency and platform upgrades, spikes, and chores. Records one item in [docs path]/dev/maintenance/: what and why, evidence, affected code repositories and product areas, risk, the guarantee that product behavior doesn't change (or a query to product when it would), the approach, tests, and rollback; adds it to tracker.yaml as HF-, TD-, UPG-, SPK-, or CHR- with dependencies. Then the item is built with dev-04, tested in dev-04 (and dev-05 when the QA stage is off), and shipped with dev-06; a spike ends in a decision (DEC). Use for 'hotfix', 'production bug, urgent', 'tech debt', 'upgrade React / Node / the database', 'security patch', 'spike on X', 'investigate whether', 'clean up', 'chore'. Questionnaire first, assumes nothing, one .md file."
 ---
 
 # Dev 07: Maintenance
@@ -61,4 +61,4 @@ Filled at the end: result, DEC ID (spike or accepted risk), PRs, release.
 ```
 
 ## Tracker
-Add the item to `tracker.yaml` (`pdlc.py new-id hf|td|upg|spk|chr`; type `hotfix`, `tech_debt`, `upgrade`, `spike`, or `chore`; title; status `backlog`; `depends_on`; source this file). Run `lint --fix` and `board`. Next: dev-04-code-plan-build for the item (a spike may need no code), then dev-05-test-qa and dev-06-deploy. A hotfix uses dev-06 Hotfix mode.
+Add the item to `tracker.yaml` (`pdlc.py new-id hf|td|upg|spk|chr`; type `hotfix`, `tech_debt`, `upgrade`, `spike`, or `chore`; title; status `backlog`; `depends_on`; source this file). Run `lint --fix` and `board`. Next: dev-04-code-plan-build for the item (a spike may need no code), then dev-05-test-qa (when the QA stage is off) and dev-06-deploy. A hotfix uses dev-06 Hotfix mode.
