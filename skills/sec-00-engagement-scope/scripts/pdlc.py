@@ -12,18 +12,22 @@ Commands (run from anywhere; --root is the product's docs path, default docs/pdl
                                task, subtask, fr, br, nfr, ec, ac, ev, sc, fl, tc, bug, query,
                                cr, dec, hf, td, upg, spk, chr).
   open                         every Open item and query in one view.
+  trace    TARGET [--git REF]  files touched by a story (or bug, maintenance item), or the stories
+                               that touched a file path. --git compares a story's files with
+                               `git diff --name-only REF` (for example main...HEAD).
 
 Python 3.8+. Uses PyYAML when installed, otherwise a built-in reader for the subset the chain uses.
 Exit code: 0 clean, 1 errors, 2 usage problem.
 """
 import argparse
+import fnmatch
 import os
 import re
 import subprocess
 import sys
 from datetime import date
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 ROLES = ["backlog", "in_definition", "in_design", "ready_for_dev", "in_progress",
          "in_review", "in_qa", "done", "released", "blocked", "removed"]
@@ -110,6 +114,11 @@ TEAM_OF = {
     "P": "product", "G": "design", "D": "dev",
     "Q": "qa", "O": "deploy", "S": "security",
 }
+FILE_LAYERS = {"db", "be", "fe", "shared", "test", "config"}
+FILE_ACTIONS = {"add", "modify", "delete"}
+FILE_STATES = {"planned", "done", "unplanned", "dropped"}
+# Item types whose build record must list the files they touched once built (a spike may touch none).
+FILES_REQUIRED_TYPES = {"story", "bug"} | (MAINT_TYPES - {"spike"})
 NEXT_TEAMS = ("product", "design", "dev", "qa", "deploy", "security")
 
 
@@ -329,6 +338,7 @@ class Docs:
         self.tracker = {}
         self.tracker_path = os.path.join(self.root, "tracker.yaml")
         self.tasks = []      # task dicts with "_file"
+        self.filerecs = []   # pdlc-files entries with "_file" and "_scope"
         self.load()
 
     def load(self):
@@ -361,6 +371,22 @@ class Docs:
                             if isinstance(t, dict):
                                 t["_file"] = rel
                                 self.tasks.append(t)
+                if "/04-build/" in "/" + rel:
+                    scope = str((fm or {}).get("scope") or "")
+                    if not scope:
+                        m2 = re.match(rf"({STORY}|BUG-{H3}|HF-{H3}|TD-{H3}|UPG-{H3}|SPK-{H3}|CHR-{H3})", fn)
+                        scope = m2.group(1) if m2 else ""
+                    for blk in re.findall(r"```ya?ml pdlc-files\s*\n(.*?)```", body, re.S):
+                        try:
+                            data = yload(blk) or []
+                        except Exception as e:  # noqa
+                            self.filerecs.append({"_file": rel, "_scope": scope, "_error": str(e)})
+                            continue
+                        for t in data if isinstance(data, list) else []:
+                            if isinstance(t, dict):
+                                t["_file"] = rel
+                                t["_scope"] = scope
+                                self.filerecs.append(t)
         if os.path.exists(self.tracker_path):
             with open(self.tracker_path, encoding="utf-8") as f:
                 self.tracker = yload(f.read()) or {}
@@ -869,6 +895,68 @@ def check_gates(docs, rep):
                 rep.err("tracker.yaml", f"{i.get('id')}: '{i.get('status')}' but the scope's {what} is not approved")
 
 
+def check_files(docs, rep):
+    """pdlc-files blocks in 04-build records: shape, task links, built items list their files."""
+    idx = docs.item_index()
+    by_scope = {}
+    for r in docs.filerecs:
+        where = r["_file"]
+        if "_error" in r:
+            rep.err(where, f"pdlc-files block is not valid YAML: {r['_error']}")
+            continue
+        path = str(r.get("path") or "")
+        scope = r["_scope"]
+        if not path:
+            rep.err(where, "a pdlc-files entry has no path")
+            continue
+        if not scope:
+            rep.warn(where, "cannot tell which story the pdlc-files block belongs to; set scope in the header")
+        elif scope not in idx:
+            rep.err(where, f"pdlc-files scope {scope} is not in the tracker")
+        if str(r.get("layer")) not in FILE_LAYERS:
+            rep.err(where, f"{path}: layer must be one of {', '.join(sorted(FILE_LAYERS))}")
+        if str(r.get("action")) not in FILE_ACTIONS:
+            rep.err(where, f"{path}: action must be one of {', '.join(sorted(FILE_ACTIONS))}")
+        state = str(r.get("state") or "planned")
+        if state not in FILE_STATES:
+            rep.err(where, f"{path}: state must be one of {', '.join(sorted(FILE_STATES))}")
+        task = str(r.get("task") or "")
+        if not task:
+            rep.warn(where, f"{path}: no task; every file traces to a task")
+        elif task not in idx:
+            rep.err(where, f"{path}: task {task} is not in any task file")
+        elif idx.get(scope, {}).get("type") == "story" and not task.startswith(scope + "-T"):
+            rep.err(where, f"{path}: task {task} belongs to another story than {scope}")
+        by_scope.setdefault(scope, []).append(r)
+    for i in docs.items:
+        iid = str(i.get("id"))
+        if i.get("type") not in FILES_REQUIRED_TYPES or i.get("status") not in BUILT_ROLES:
+            continue
+        recs = by_scope.get(iid, [])
+        touched = [r for r in recs if str(r.get("state") or "planned") in ("done", "unplanned")]
+        left = [r for r in recs if str(r.get("state") or "planned") == "planned"]
+        if not touched:
+            rep.err(iid, f"is {docs.status_name(i.get('status'))} but its build record lists no touched files "
+                         "(pdlc-files in dev/.../04-build/)")
+        if left:
+            rep.err(iid, f"{len(left)} file(s) are still 'planned'; set each to done or dropped when the work ends")
+        unplanned = [r for r in recs if str(r.get("state") or "") == "unplanned"]
+        if unplanned:
+            rep.warn(iid, f"{len(unplanned)} file(s) were not in the plan; explain them in the implementation log")
+    owners = {}
+    for scope, recs in by_scope.items():
+        item = idx.get(scope) or {}
+        if item.get("status") in DONE_ROLES:
+            continue
+        for r in recs:
+            if str(r.get("state") or "planned") == "dropped":
+                continue
+            owners.setdefault((str(r.get("repo") or ""), str(r.get("path"))), set()).add(scope)
+    for (repo, path), scopes in sorted(owners.items()):
+        if len(scopes) > 1:
+            rep.warn(path, "is claimed by several open items: " + ", ".join(sorted(scopes)))
+
+
 def uncommitted(docs):
     try:
         out = subprocess.run(["git", "status", "--porcelain", "-uall", "--", "."], cwd=docs.root,
@@ -908,6 +996,7 @@ def run_lint(docs, fix=False):
     check_ears(docs, rep)
     check_tests(docs, rep)
     check_gates(docs, rep)
+    check_files(docs, rep)
     if fix and changed and not save_levels(docs, changed):
         rep.err("tracker.yaml", "could not write dependency levels in place; set them by hand: " +
                 ", ".join(f"{k}={v}" for k, v in changed.items()))
@@ -1287,16 +1376,18 @@ def render_board(docs):
         o.append("None.")
     o.append("")
     o.append("## 7. Items by dependency level\n")
-    o.append("| Level | ID | Type | Title | Status | Depends on | Fix version | Tasks done |")
-    o.append("|---|---|---|---|---|---|---|---|")
+    o.append("| Level | ID | Type | Title | Status | Depends on | Fix version | Tasks done | Files |")
+    o.append("|---|---|---|---|---|---|---|---|---|")
     open_items = [i for i in docs.items if i.get("type") not in ("module", "sub-module", "feature", "initiative")
                   and i.get("status") not in DONE_ROLES]
     for i in sorted(open_items, key=lambda i: (level.get(str(i.get("id")), 0), str(i.get("id")))):
         tk = [t for t in tasks if str(t.get("id", "")).startswith(str(i.get("id")) + "-T")]
         td = f"{sum(1 for t in tk if t.get('status') in DONE_ROLES)}/{len(tk)}" if tk else "–"
+        nf = sum(1 for r in docs.filerecs if r.get("_scope") == str(i.get("id")) and "_error" not in r
+                 and str(r.get("state") or "planned") != "dropped")
         o.append(f"| {level.get(str(i.get('id')), 0)} | {i.get('id')} | {i.get('type')} | {i.get('title', '')} | "
                  f"{docs.status_name(i.get('status'))} | {', '.join(map(str, i.get('depends_on') or [])) or '–'} | "
-                 f"{i.get('fix_version') or '–'} | {td} |")
+                 f"{i.get('fix_version') or '–'} | {td} | {nf or '–'} |")
     o.append("")
     o.append("## 8. Versions\n")
     o.append("| Version | Goal | Status | Items | Done | File |")
@@ -1313,6 +1404,67 @@ def render_board(docs):
         o.append(f"| {c.get('id')} | {c.get('title', '')} | {c.get('initiative', '')} | {c.get('status')} | {c.get('file') or '–'} |")
     o.append("")
     return "\n".join(o)
+
+# ---------------------------------------------------------------- trace
+
+def _git_names(ref):
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+        out = subprocess.run(["git", "diff", "--name-only", ref], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        return None, None, str(getattr(e, "stderr", "") or e).strip()
+    return top, [x for x in out.splitlines() if x], ""
+
+
+def trace(docs, target, git_ref=None, repo=None):
+    """Return (text, exit code): files of one item, or the items that touched a path."""
+    idx = docs.item_index()
+    live = [r for r in docs.filerecs if "_error" not in r and (not repo or str(r.get("repo") or "") == repo)]
+    out = []
+    if target in idx:
+        recs = [r for r in live if r["_scope"] == target]
+        title = idx[target].get("title", "")
+        out.append(f"{target} {title}: {len(recs)} file(s)")
+        if recs:
+            out.append("| State | Path | Layer | Action | Task | Ref |")
+            out.append("|---|---|---|---|---|---|")
+        for r in recs:
+            out.append(f"| {r.get('state') or 'planned'} | {r.get('path')} | {r.get('layer', '')} | "
+                       f"{r.get('action', '')} | {r.get('task', '') or '–'} | {r.get('ref', '') or '–'} |")
+        if not recs:
+            out.append("No build record lists files for this item.")
+        if git_ref:
+            top, names, err = _git_names(git_ref)
+            if names is None:
+                return "\n".join(out + [f"git diff failed: {err}"]), 2
+            docs_rel = os.path.relpath(docs.root, top).replace(os.sep, "/")
+            names = [n for n in names if not (n == docs_rel or n.startswith(docs_rel + "/"))]
+            touched = {str(r.get("path")) for r in recs if str(r.get("state") or "planned") in ("done", "unplanned")}
+            extra = sorted(set(names) - touched)
+            missing = sorted(touched - set(names))
+            out.append("")
+            out.append(f"git diff {git_ref}: {len(names)} file(s) outside the docs path")
+            for n in extra:
+                out.append(f"  in diff, not in record: {n}")
+            for n in missing:
+                out.append(f"  in record, not in diff: {n}")
+            if not extra and not missing:
+                out.append("  record and diff match.")
+            return "\n".join(out), (1 if extra or missing else 0)
+        return "\n".join(out), 0
+    want = target.strip().lstrip("./")
+    hits = [r for r in live if fnmatch.fnmatch(str(r.get("path")), want) or str(r.get("path")) == want
+            or str(r.get("path")).endswith("/" + want)]
+    if not hits:
+        return f"No story or file matches '{target}'.", 1
+    out.append(f"{want}: touched by {len({r['_scope'] for r in hits})} item(s)")
+    out.append("| Item | Title | State | Path | Action | Ref |")
+    out.append("|---|---|---|---|---|---|")
+    for r in sorted(hits, key=lambda r: (r["_scope"], str(r.get("path")))):
+        out.append(f"| {r['_scope']} | {idx.get(r['_scope'], {}).get('title', '')} | {r.get('state') or 'planned'} | "
+                   f"{r.get('path')} | {r.get('action', '')} | {r.get('ref', '') or '–'} |")
+    return "\n".join(out), 0
+
 
 # ---------------------------------------------------------------- new-id
 
@@ -1372,6 +1524,11 @@ def main(argv=None):
         if name == "new-id":
             sp.add_argument("kind")
             sp.add_argument("parent", nargs="?")
+    tp = sub.add_parser("trace")
+    tp.add_argument("target", help="a story, bug, or maintenance item ID, or a file path (globs allowed)")
+    tp.add_argument("--root", help="the product's docs path (default: docs/pdlc)")
+    tp.add_argument("--git", metavar="REF", help="compare an item's files with `git diff --name-only REF`")
+    tp.add_argument("--repo", help="only files recorded for this code repository")
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help()
@@ -1400,6 +1557,10 @@ def main(argv=None):
     if a.cmd == "next":
         print(render_next(compute_next(docs, a.team)))
         return 0
+    if a.cmd == "trace":
+        text, code = trace(docs, a.target, a.git, a.repo)
+        print(text)
+        return code
     if a.cmd == "open":
         print(open_view(docs))
         return 0

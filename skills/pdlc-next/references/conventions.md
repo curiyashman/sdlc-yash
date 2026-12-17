@@ -254,6 +254,7 @@ Agents write more code than a task needs because writing is cheaper for them tha
 - **Reuse before writing.** Before creating a module, function, component, or helper, search the code repositories for an existing one. The build plan's **reuse map** lists, per task, what was found (Observed paths) and the decision: reuse, extend, or new, with a reason. "New" is allowed only when the search found nothing suitable.
 - **Follow the example files.** `dev/architecture.md` section 4 names one example file per pattern (async style, error handling, data access, validation, logging, components, tests). New code copies the pattern of the example, never a second style. Formatter, linter, and type-check rules in CI enforce what they can.
 - **Change budget.** The build plan estimates, per task, the files touched and the size of the change (lines added and removed). An overrun beyond the team's threshold (recorded in `dev/00-dev-setup.md`) needs a written reason in the implementation log, and a reviewer checks it. Skills never invent the threshold.
+- **Files touched.** Every story, bug, and maintenance item (a spike may touch none) has one record of the files it changes: a `pdlc-files` block in its build plan. D04 writes it as the planned list; the finish step reconciles it with the diff. Later readers find what a feature touched with `pdlc.py trace`. [Files touched]
 - **No speculative code.** Every new function, class, branch, parameter, and configuration value traces to a task ID. None of the following unless an acceptance criterion, edge case, threat, or NFR requires it:
   - abstractions "for the future"
   - unused parameters or options
@@ -471,6 +472,23 @@ change_requests:
     - {id: M01.S02.F01-US02-T01-ST01, title: Skip invoices without email, status: backlog}
 ```
 ````
+
+**Files touched** are not in `tracker.yaml` either. The build plan of each story, bug, or maintenance item (`dev/I-<nnn>-<slug>/04-build/<id>-plan.md`) holds them in a fenced block whose info string is `yaml pdlc-files`. D04 writes it in Phase D and reconciles it in Phase F. `pdlc.py` reads it for lint, `trace`, and the board.
+
+````markdown
+```yaml pdlc-files
+- path: "web/src/invoices/InvoiceList.tsx"   # relative to the code repository; quote it if it contains [ or ]
+  layer: fe                     # db | be | fe | shared | test | config
+  action: modify                # add | modify | delete
+  task: M01.S02.F01-US01-T01    # the task that needs this file
+  repo: web                     # code repository, when the product has more than one
+  state: done                   # planned -> done | unplanned (not in the plan) | dropped (planned, not touched)
+  what: selection column        # optional, a few words
+  ref: "PR #41"                 # pull request or commit, set at finish
+```
+````
+
+Lint rules: a story, bug, or maintenance item (not a spike) at `in_review` or later needs at least one `done` or `unplanned` file and none left `planned`; `layer`, `action`, and `state` must be valid; `task` must exist and belong to the story; a path claimed by several open items is a warning, as is any `unplanned` file.
 
 **Definitions the tracker enforces:**
 - **Ready for dev (story):**

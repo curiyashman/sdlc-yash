@@ -52,7 +52,11 @@ One short paragraph: what exists when done.
 ## 5. Packages
 | Package | Pin | Install-list item | Task |   # none outside install list
 ## 6. Change list · budget
-| Path | create / modify / delete | What | Task IDs | Budget (files / ±lines) |
+Budget: files / ±lines, from the tasks. Then one `pdlc-files` block, the record of every file this story touches (conventions [Files touched]):
+```yaml pdlc-files
+- {path: "web/src/invoices/InvoiceList.tsx", layer: fe, action: modify, task: M01.S02.F01-US01-T01, repo: web, state: planned, what: selection column, ref: }
+```
+`layer`: db, be, fe, shared, test, config. `action`: add, modify, delete. `state`: planned (Phase D) → done, unplanned, or dropped (Phase F). Quote paths that contain `[` or `]`.
 ## 7. Data · config
 Migrations (with down), seeds, env **names** (never values), flags — or `n/a`.
 ## 8. Tests (locked from D05)
@@ -75,13 +79,13 @@ Filled in Phase F when UI + design stage: Figma/screenshot vs build per Frame ch
 
 ## Phase E: Build
 1. Create the branch per the convention in `dev/00-dev-setup.md`, and set the story, bug, or maintenance item to `in_progress` in `tracker.yaml` and its tasks to `in_progress` in the task file's `pdlc-tasks` block.
-2. **Build in the sandbox** recorded in `dev/00-dev-setup.md`: a separate working copy, branch, or container, with no production credentials or data. Work through the order of work one sub-task at a time, and repeat until the required checks all pass: the approved tests, lint and type checks, the **dependency audit** from D00 (conventions [Dependency audit]), the change budget, and the reuse map honored. After each sub-task, tick it in the plan and commit using the commit convention, with the story and task IDs.
+2. **Build in the sandbox** recorded in `dev/00-dev-setup.md`: a separate working copy, branch, or container, with no production credentials or data. Work through the order of work one sub-task at a time, and repeat until the required checks all pass: the approved tests, lint and type checks, the **dependency audit** from D00 (conventions [Dependency audit]), the change budget, and the reuse map honored. After each sub-task, tick it in the plan and commit using the commit convention, with the story and task IDs. If a file outside the `pdlc-files` list needs to change, add it at once as `state: unplanned` with its task.
 3. **Lean code while building** (conventions [Lean code]): copy the example file's pattern; reuse what the reuse map found; write nothing that no task, AC, EC, threat, or NFR needs (no future-proofing abstractions, unused options, defensive branches, wrappers around one call, comments that restate code, or copied helpers); delete code your change makes dead. Approved tests are read-only. If one seems wrong, stop and raise it, don't edit it.
 4. Small deviations inside the plan's intent go into the implementation log. Anything that changes product behavior, the architecture, the schema beyond D02, or the install list: stop and ask (product behavior as a query to product).
 5. Never: edit files under `product/`; commit secrets or real credentials; run anything against pre-production or production; delete data; force-push a shared branch; skip, weaken, or delete tests to make them pass. Any destructive command needs the person's explicit OK first.
 
 ## Phase F: Finish
-1. Fill the implementation log: what was done, test results, commits, remaining sub-tasks if any.
+1. Fill the implementation log: what was done, test results, commits, remaining sub-tasks if any. **Reconcile the `pdlc-files` block** with what was built: run `python scripts/pdlc.py trace <story-id> --git <base>...HEAD --root <docs>` from the code repository (add `--repo <name>` when the product has several). Set each planned file to `done` or `dropped`, add any file in the diff that is not listed as `unplanned` (and explain it in the log), and put the pull request or commit in `ref`. Lint blocks `in_review` while no file is `done` or any file is still `planned`.
 2. Record pinned package versions in the plan; with the person's OK, add them to the install list in `dev/architecture.md` (PATCH bump).
 3. **Review against the requirements.** Before review by people, check the diff against every AC, EC, and threat mitigation the tasks implement, against the plan (including the Frame checklist), and against the lean-code rules. Compare the footprint with the budget, and check for new helpers that duplicate existing ones and tests without a TC ID. **Run the D00 dependency audit** on every repository this change touches; record the result in the implementation log. High/critical findings: fix or bump in this PR when allowed, or open a `UPG-` / DEC exception with expiry — do not finish with silent failures. Where a separate agent (sub-agent) is available, give it the diff, the cited IDs, and the owner files, but not your reasoning, and record its findings in the implementation log. Fix what is in scope; anything else becomes a query or a new item.
 4. **Design parity** (when `design_stage` is on and the story has UI): fill plan section 13 — compare the running UI (or screenshots) to each Frame checklist row. Note matches and gaps; open a query for product/design mismatches you must not invent around. Do not move the story to `in_qa` until this note is filled (or `n/a — no visible change`).

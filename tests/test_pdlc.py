@@ -171,6 +171,110 @@ class TestLint(Base):
         self.assertTrue(any("no Reuse map" in m for m in w), w)
 
 
+BUILD = "dev/I-001-bulk-invoicing/04-build/M01.S02.F01-US01-plan.md"
+
+
+class TestFilesTouched(Base):
+    def test_blocks_are_parsed(self):
+        d = pdlc.Docs(self.root)
+        self.assertEqual(len(d.filerecs), 3)
+        self.assertEqual({r["_scope"] for r in d.filerecs}, {"M01.S02.F01-US01"})
+
+    def test_built_story_needs_files(self):
+        os.remove(os.path.join(self.root, BUILD))
+        e, _, _ = self.lint()
+        self.assertTrue(any("lists no touched files" in m for m in e), e)
+
+    def test_planned_files_must_be_reconciled(self):
+        self.edit(BUILD, "layer: fe, action: add, task: M01.S02.F01-US01-T01, repo: web, state: done",
+                  "layer: fe, action: add, task: M01.S02.F01-US01-T01, repo: web, state: planned")
+        e, _, _ = self.lint()
+        self.assertTrue(any("still 'planned'" in m for m in e), e)
+
+    def test_in_progress_story_may_still_plan(self):
+        self.edit(TR, "status: in_review", "status: in_progress")
+        self.edit(BUILD, "state: done", "state: planned")
+        e, _, _ = self.lint()
+        self.assertEqual(e, [])
+
+    def test_bad_layer_and_action(self):
+        self.edit(BUILD, "layer: test, action: modify", "layer: ui, action: change")
+        e, _, _ = self.lint()
+        self.assertTrue(any("layer must be one of" in m for m in e), e)
+        self.assertTrue(any("action must be one of" in m for m in e), e)
+
+    def test_unknown_task_and_other_story_task(self):
+        self.edit(BUILD, "task: M01.S02.F01-US01-T01, repo: web, state: done, ref: \"PR #41\"}\n- {path: web/src/invoices/useSelection.ts",
+                  "task: M01.S02.F01-US01-T09, repo: web, state: done, ref: \"PR #41\"}\n- {path: web/src/invoices/useSelection.ts")
+        self.edit(BUILD, "path: web/src/invoices/useSelection.ts, layer: fe, action: add, task: M01.S02.F01-US01-T01",
+                  "path: web/src/invoices/useSelection.ts, layer: fe, action: add, task: M01.S02.F01-US02-T01")
+        e, _, _ = self.lint()
+        self.assertTrue(any("US01-T09 is not in any task file" in m for m in e), e)
+        self.assertTrue(any("belongs to another story" in m for m in e), e)
+
+    def test_unplanned_file_warns(self):
+        self.edit(BUILD, "repo: web, state: done, ref: \"PR #41\"}\n- {path: web/src/invoices/useSelection.ts",
+                  "repo: web, state: unplanned, ref: \"PR #41\"}\n- {path: web/src/invoices/useSelection.ts")
+        e, w, _ = self.lint()
+        self.assertEqual(e, [])
+        self.assertTrue(any("not in the plan" in m for m in w), w)
+
+    def test_shared_path_between_open_stories_warns(self):
+        d = os.path.join(self.root, "dev/I-001-bulk-invoicing/04-build")
+        open(os.path.join(d, "M01.S02.F01-US02-plan.md"), "w").write(
+            "---\npdlc_step: \"D04\"\ninitiative: I-001\nscope: M01.S02.F01-US02\ndoc_version: 1.0.0\n"
+            "status: draft\ndepends_on: []\nupdated: 2026-10-10\n---\n# Plan\nRead map Reuse map budget\n"
+            "```yaml pdlc-files\n- {path: web/src/invoices/InvoiceList.tsx, layer: fe, action: modify, "
+            "task: M01.S02.F01-US02-T01, repo: web, state: planned}\n```\n## Change log\n")
+        _, w, _ = self.lint()
+        self.assertTrue(any("claimed by several open items" in m for m in w), w)
+
+    def test_trace_story_and_path(self):
+        d = pdlc.Docs(self.root)
+        text, code = pdlc.trace(d, "M01.S02.F01-US01")
+        self.assertEqual(code, 0)
+        self.assertIn("web/src/invoices/InvoiceList.tsx", text)
+        text, code = pdlc.trace(d, "useSelection.ts")
+        self.assertEqual(code, 0)
+        self.assertIn("M01.S02.F01-US01", text)
+        text, code = pdlc.trace(d, "web/src/invoices/*.tsx")
+        self.assertIn("InvoiceList.test.tsx", text)
+        _, code = pdlc.trace(d, "nothing/here.ts")
+        self.assertEqual(code, 1)
+
+    def test_board_shows_files_column(self):
+        board = pdlc.render_board(pdlc.Docs(self.root))
+        row = [l for l in board.splitlines() if l.startswith("| 0 | M01.S02.F01-US01 |")][0]
+        self.assertTrue(row.rstrip().endswith("| 3 |"), row)
+
+    def test_trace_git_compares_diff(self):
+        import subprocess
+        repo = self.tmp
+        run = lambda *a: subprocess.run(["git", "-C", repo, *a], check=True, capture_output=True)
+        run("init", "-q")
+        run("config", "user.email", "t@example.com")
+        run("config", "user.name", "t")
+        os.makedirs(os.path.join(repo, "web/src/invoices"))
+        for f in ("InvoiceList.tsx", "useSelection.ts", "InvoiceList.test.tsx"):
+            open(os.path.join(repo, "web/src/invoices", f), "w").write("a\n")
+        run("add", "-A")
+        run("commit", "-q", "-m", "base")
+        for f in ("InvoiceList.tsx", "useSelection.ts", "InvoiceList.test.tsx"):
+            open(os.path.join(repo, "web/src/invoices", f), "a").write("b\n")
+        old = os.getcwd()
+        os.chdir(repo)
+        try:
+            text, code = pdlc.trace(pdlc.Docs(self.root), "M01.S02.F01-US01", "HEAD")
+            self.assertEqual(code, 0, text)
+            open(os.path.join(repo, "web/src/invoices", "Extra.ts"), "w").write("x\n")
+            run("add", "-A")
+            text, code = pdlc.trace(pdlc.Docs(self.root), "M01.S02.F01-US01", "HEAD")
+            self.assertEqual(code, 1, text)
+            self.assertIn("in diff, not in record: web/src/invoices/Extra.ts", text)
+        finally:
+            os.chdir(old)
+
+
 class TestLevelsNextIds(Base):
     def test_levels(self):
         level, cycles = pdlc.compute_levels(pdlc.Docs(self.root))

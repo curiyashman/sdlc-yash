@@ -18,6 +18,7 @@ This skill is one step of a product development chain that up to six teams run f
 | Technical choices | architecture and tech design | L1 to L13 |
 | Decisions | decision log | DEC |
 | Tasks | task file | T, ST |
+| Files touched | build plan (`pdlc-files`) | file path |
 | Tests | QA file | TC |
 
 Later files cite the ID with a short title and never restate the content. [IDs]
@@ -30,6 +31,7 @@ Later files cite the ID with a short title and never restate the content. [IDs]
 - `python scripts/pdlc.py next --root <docs> [--team product|design|dev|qa|deploy|security]` lists the next steps by dependency.
 - `python scripts/pdlc.py new-id <kind> [parent] --root <docs>` gives the next free ID. Always allocate IDs this way when the script can run.
 - `python scripts/pdlc.py open --root <docs>` shows every Open item and query in one view.
+- `python scripts/pdlc.py trace <story-id|file-path> --root <docs> [--git <ref>]` lists the files a story touched, or the stories that touched a file. With `--git`, it compares the record with `git diff --name-only <ref>`.
 
 Where scripts can't run (no code execution, no access to the docs location), do the same checks by reading the files and say "not linted" in your reply. The CI check or the next run with the script catches the rest. [Tracker data]
 

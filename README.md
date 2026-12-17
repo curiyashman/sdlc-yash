@@ -57,11 +57,12 @@ Every skill proposes answers for the person to confirm and assumes nothing. Each
 
 | Command | What it does |
 |---|---|
-| `lint [--fix]` | Checks EARS rows, TC→criteria mapping, test-design and specification-review gates, headers, stale upstream files, IDs, citations, dependency cycles/levels, query rules, ready-for-dev and design-handoff rules, design references, **upstream-ready story deps**, and the **design foundation gate**. `--fix` writes dep levels. |
+| `lint [--fix]` | Checks EARS rows, TC→criteria mapping, test-design and specification-review gates, headers, stale upstream files, IDs, citations, dependency cycles/levels, query rules, ready-for-dev and design-handoff rules, design references, **upstream-ready story deps**, the **design foundation gate**, and **files touched** (built stories must list them). `--fix` writes dep levels. |
 | `board` | Regenerates `tracker.md`: summary, initiative board, what next, open items and queries, blocked, stale, items by dependency level, versions, change requests. Shows stage flags. |
 | `next [--team product\|design\|dev\|qa\|deploy\|security]` | The exact skill and scope to run next for each team, by dependency level (including foundation-before-G02 when the gate applies). |
 | `new-id KIND [PARENT]` | The next free ID: initiative, module, sub-module, feature, story, task, subtask, fr, br, nfr, ec, ac, ev, sc, fl, tc, bug, query, cr, dec, hf, td, upg, spk, or chr. |
 | `open` | Every Open item and query in one view. |
+| `trace TARGET [--git REF] [--repo NAME]` | Files a story, bug, or maintenance item touched (from the `pdlc-files` block in its build plan), or the items that touched a file path. `--git` compares the record with `git diff --name-only REF`. |
 
 Every step ends by running `lint --fix` and `board`. Where scripts can't run, the skill does the checks by reading and says "not linted". The CI check in the product's repository (`references/ci-pdlc-lint.yml`) catches the rest.
 
